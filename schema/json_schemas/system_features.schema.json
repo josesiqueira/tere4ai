@@ -297,7 +297,7 @@
         },
         "interacts_with_natural_persons": {
           "type": "boolean",
-          "description": "Article 50(1), the Act's words: 'AI systems intended to interact directly with natural persons'. Read as the Commission's guidelines on Article 50 read it (C(2026) 7702 final, non-binding): a bidirectional exchange between a person and the system with a conversational or responsive character; a recommender system, a search and retrieval tool that does not generate or modify content and a single-turn route-planning tool are outside. True triggers the Article 50(1) duty to inform the persons that they are interacting with an AI system, unless this is obvious; the paragraph names its own exceptions."
+          "description": "Article 50(1), the Act's words: 'AI systems intended to interact directly with natural persons'. Read as the Commission's guidelines on Article 50 read it (C(2026) 7702 final, non-binding): the capability of a bidirectional exchange between a person and the system with a genuine conversational or responsive character; a recommender system, a search and retrieval tool that does not generate or modify content and a single-turn route-planning tool are outside. True triggers the Article 50(1) duty to inform the persons that they are interacting with an AI system, unless this is obvious; the paragraph names its own exceptions."
         },
         "generates_synthetic_content": {
           "type": "boolean",

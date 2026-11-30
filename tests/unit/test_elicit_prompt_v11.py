@@ -1,12 +1,15 @@
 """Prompt v11 of elicit_features, the prompt of record (B187 Task 1, DEC-34).
 
-v11 is v10 with one change: in the section "### Article 50 transparency
-facts", a passage after the paragraph that ends "each is answered with the
+Fix round 2 (2026-12-01, the final review and Jose's "You decide"): v11
+differs from v10 in two places, the passage below and the closing example,
+which also answers generates_synthetic_content true for the chatbot.
+
+In the section "### Article 50 transparency facts", a passage after the paragraph that ends "each is answered with the
 exceptions its subparagraph states." and before the line
 "- Facts: flags.interacts_with_natural_persons" states how the Commission's
 guidelines on Article 50 (C(2026) 7702 final, ADD-171, non-binding) read the
 two facts interacts_with_natural_persons and generates_synthetic_content.
-Nothing else differs from v10. The schema descriptions of the two facts gain
+The schema descriptions of the two facts gain
 one sentence each. v10 stays byte for byte as the prompt of B185's record.
 Offline only: the repository's dump, FakeClient replies, no model and no
 network.
@@ -53,6 +56,8 @@ FIRST_FACTS_LINE = "- Facts: flags.interacts_with_natural_persons"
 PASSAGE = """\
 The two facts are read as the Commission's guidelines on Article 50 read
 them (Communication C(2026) 7702 final; non-binding by their own point 5).
+The cases the guidelines place outside a paragraph's scope, listed below
+under False, are not the paragraph's exceptions: answer them false.
 
 interacts_with_natural_persons. The guidelines' words: "Interaction entails
 the capability of a bidirectional exchange of information or actions between
@@ -79,11 +84,11 @@ with the help of an assistance tool) does not interact with the system.
   (virtual try-on, room staging); single-turn route-planning tools;
   industrial robots that operate in a closed setting; systems that only
   passively collect data.
-- This project's reading, where the guidelines leave the line open: a
-  person entering data and receiving a result is not by itself an
-  interaction in this sense. Where the description does not say how a person
-  uses the system, or does not show whether the person exchanges with it or
-  only receives its output, omit the fact.
+- Where the description shows a user who only sees the system's output,
+  without the possibility of direct interaction with the system, the fact is
+  false. Where the description does not say how a person uses the system, or
+  does not show whether the person exchanges with it or only receives its
+  output, omit the fact.
 
 generates_synthetic_content. True for a system that itself generates or
 manipulates audio, image, video or text content, the guidelines' words:
@@ -114,8 +119,9 @@ GUIDELINES_QUOTES = (
 
 # The two schema sentences of the plan, section 4, word for word.
 INTERACTS_SENTENCE = (
-    "Read as the Commission's guidelines on Article 50 read it (C(2026) 7702 final, non-binding): a "
-    "bidirectional exchange between a person and the system with a conversational or responsive character; a "
+    "Read as the Commission's guidelines on Article 50 read it (C(2026) 7702 final, non-binding): the capability "
+    "of a bidirectional exchange between a person and the system with a genuine conversational or responsive "
+    "character; a "
     "recommender system, a search and retrieval tool that does not generate or modify content and a single-turn "
     "route-planning tool are outside."
 )
@@ -169,14 +175,73 @@ def test_v10_is_kept_byte_for_byte():
     assert hashlib.sha256((PROMPTS / "v10.md").read_bytes()).hexdigest() == V10_SHA256
 
 
-def test_v11_is_v10_with_the_passage_and_nothing_else():
-    assert V10.count(PARAGRAPH_END) == 1
-    assert V11 == V10.replace(PARAGRAPH_END, PARAGRAPH_END + PASSAGE + "\n", 1)
+# Fix round 2: the closing example's reply also answers
+# generates_synthetic_content true, right after interacts_with_natural_persons,
+# with a quote from the example's own description.
+INTERACTS_FLAG = '"interacts_with_natural_persons": true, '
+SYNTHETIC_FLAG = '"generates_synthetic_content": true, '
+INTERACTS_QUOTE = '"flags.interacts_with_natural_persons": "A chatbot on our bank\'s website answers customers\' questions", '
+SYNTHETIC_QUOTE = '"flags.generates_synthetic_content": "answers customers\' questions about opening hours and card fees", '
 
 
-def test_v11_equals_v10_outside_the_article_50_transparency_section():
+def _example_line(text: str) -> str:
+    """The JSON line of the closing example's reply."""
+    output = text[text.index("## Output"):]
+    reply = re.search(r"```json\n(.*?)\n```", output, re.S)
+    assert reply
+    return reply.group(1)
+
+
+def _v11_example_line() -> str:
+    line = _example_line(V10)
+    assert line.count(INTERACTS_FLAG) == 1 and line.count(INTERACTS_QUOTE) == 1
+    return (line.replace(INTERACTS_FLAG, INTERACTS_FLAG + SYNTHETIC_FLAG)
+                .replace(INTERACTS_QUOTE, INTERACTS_QUOTE + SYNTHETIC_QUOTE))
+
+
+def test_v11_is_v10_with_the_passage_and_the_example_and_nothing_else():
+    assert V10.count(PARAGRAPH_END) == 1 and V10.count(_example_line(V10)) == 1
+    expected = V10.replace(PARAGRAPH_END, PARAGRAPH_END + PASSAGE + "\n", 1)
+    expected = expected.replace(_example_line(V10), _v11_example_line(), 1)
+    assert V11 == expected
+
+
+def test_v11_equals_v10_outside_the_article_50_transparency_section_and_the_example():
     assert V11[:V11.index(SECTION_HEADING)] == V10[:V10.index(SECTION_HEADING)]
-    assert V11[V11.index(NEXT_HEADING):] == V10[V10.index(NEXT_HEADING):]
+    tail_11 = V11[V11.index(NEXT_HEADING):].replace(_example_line(V11), "")
+    tail_10 = V10[V10.index(NEXT_HEADING):].replace(_example_line(V10), "")
+    assert tail_11 == tail_10
+    assert _example_line(V11) == _v11_example_line()
+
+
+def test_the_example_answers_the_chatbots_content_and_classifies_without_contradiction(dump):
+    from jsonschema import Draft202012Validator
+
+    from tere4ai.mcp_server.classify import classify_ai_system
+
+    output = V11[V11.index("## Output"):]
+    description = re.search(r"```text\n(.*?)\n```", output, re.S).group(1)
+    example = json.loads(_example_line(V11))
+    flags = example["features"]["flags"]
+    assert flags[INTERACTS] is True and flags[SYNTHETIC] is True
+    assert list(flags)[:2] == [INTERACTS, SYNTHETIC]
+    assert example["quotes"][f"flags.{SYNTHETIC}"] in description
+    assert list(Draft202012Validator(SCHEMA).iter_errors({"description": description, **example["features"]})) == []
+    for path, quote in example["quotes"].items():
+        assert len(quote.split()) >= 3 and quote in description, path
+    answer = classify_ai_system({"description": description, **example["features"]}, dump)["answer"]
+    assert answer["fact_conflicts"] == [] and answer["risk_category"] == "limited_risk"
+
+
+def test_the_scope_sentence_follows_the_opening_line():
+    # Fix round 2 (M1): the cases under False are outside the paragraph's
+    # scope, not its exceptions.
+    assert PASSAGE.splitlines()[:4] == [
+        "The two facts are read as the Commission's guidelines on Article 50 read",
+        "them (Communication C(2026) 7702 final; non-binding by their own point 5).",
+        "The cases the guidelines place outside a paragraph's scope, listed below",
+        "under False, are not the paragraph's exceptions: answer them false.",
+    ]
 
 
 def test_the_section_holds_the_passage_word_for_word_where_the_plan_puts_it():
@@ -288,8 +353,11 @@ def test_the_second_fact_names_no_search_results():
 
 def test_the_passage_omits_the_fact_where_the_description_does_not_show_an_exchange():
     passage = _flat(PASSAGE)
-    assert ("This project's reading, where the guidelines leave the line open: a person entering data and "
-            "receiving a result is not by itself an interaction in this sense." in passage)
+    # Fix round 2: ruling R1's sentence of this project's reading is replaced
+    # by the guidelines' own test.
+    assert "This project's reading" not in passage
+    assert ("- Where the description shows a user who only sees the system's output, without the possibility of "
+            "direct interaction with the system, the fact is false." in passage)
     assert "only receives its output, omit the fact." in passage
     assert "Where the description does not say what the system's output is, omit the fact." in passage
 

@@ -3021,7 +3021,8 @@ not labelled an engineering decision).
   before this decision are read with tag v2.0.0-beta.1.
   Amended 2026-12-01 (B187, DEC-34): the elicitation prompt of record is
   v11, v10 with one passage on how the Commission's guidelines on Article
-  50 read two facts; v10 stays the prompt of B185's record.
+  50 read two facts and one more flag in its closing example; v10 stays
+  the prompt of B185's record.
   Considered and not taken: positional identifiers or the headings as
   values; reading unknown listed uses as no on the value
   none_of_these_areas, a confident low answer on a value no person may
@@ -3415,10 +3416,15 @@ not labelled an engineering decision).
   transparency obligations for certain AI systems under Article 50 of
   Regulation (EU) 2024/1689, Communication from the Commission, C(2026)
   7702 final, non-binding by their own point 5.
-  What v11 adds. v11 is v10 with one passage in the section "### Article
-  50 transparency facts", after the paragraph that ends "each is answered
-  with the exceptions its subparagraph states." and before the facts of
-  Article 50(1); nothing else differs. For interacts_with_natural_persons
+  What v11 adds. v11 is v10 changed in two places: one passage in the
+  section "### Article 50 transparency facts", after the paragraph that
+  ends "each is answered with the exceptions its subparagraph states." and
+  before the facts of Article 50(1), and the closing example, whose reply
+  also answers generates_synthetic_content true for the bank chatbot, with
+  a quote from the example's own description. The passage opens by saying
+  that the cases the guidelines place outside a paragraph's scope, listed
+  under False, are not the paragraph's exceptions and are answered false.
+  For interacts_with_natural_persons
   it quotes the guidelines' definition of interaction, "a bidirectional
   exchange of information or actions between natural persons and the AI
   system with a genuine conversational or responsive character", says
@@ -3430,12 +3436,12 @@ not labelled an engineering decision).
   capable of directly interacting with natural persons and the others they
   list; false for recommender systems, spam filters, search and retrieval
   of information without generating or modifying content, single-turn
-  route-planning tools and the others they list. Labelled in the prompt as
-  this project's reading where the guidelines leave the line open, a
-  person entering data and receiving a result is not by itself an
-  interaction, and where the description does not show whether the person
-  exchanges with the system or only receives its output the fact is
-  omitted (ruling R1, provisional, awaiting the owner). For
+  route-planning tools and the others they list. It then gives the
+  guidelines' own test: where the description shows a user who only sees
+  the system's output, without the possibility of direct interaction with
+  the system, the fact is false, and where the description does not say
+  how a person uses the system, or does not show whether the person
+  exchanges with it or only receives its output, the fact is omitted. For
   generates_synthetic_content it quotes the guidelines' sentence on
   content generation and says that the fact is true for a system that
   itself generates or manipulates audio, image, video or text content, and
@@ -3447,7 +3453,7 @@ not labelled an engineering decision).
   source code and for output sent only from machine to machine; where the
   description does not say what the output is, the fact is omitted. The
   passage cites the document by the number its first page prints and no
-  date (ruling R2, provisional, awaiting the owner). The schema
+  date (ruling R2). The schema
   descriptions of the two facts gain one sentence each, after the Act's
   words, naming the reading.
   What does not change. The guidelines are non-binding; they decide no
@@ -3475,11 +3481,25 @@ not labelled an engineering decision).
   schema/json_schemas/system_features.schema.json (the descriptions of
   interacts_with_natural_persons and generates_synthetic_content);
   tests/unit/test_elicit_prompt_v11.py (v11 is v10 with the passage word
-  for word, v10's sha256, the three kinds named under false, a recommender,
+  for word and the example's added flag, v10's sha256, the three kinds
+  named under false, a recommender,
   a search tool and a single-turn route planner elicited with neither fact
   true and a chatbot with interaction true, on mock model answers),
   test_elicit_prompt_v10.py and test_run_ablations_stored_facts.py;
   CHANGELOG.md names the change.
+  Added 2026-12-01 (B187, after the final review): ruling R1, by which the
+  first version of the passage said, as this project's own reading where
+  the guidelines leave the line open, that a person entering data and
+  receiving a result is not by itself an interaction, was replaced the same
+  day on the owner's word ("You decide") by the guidelines' own test, the
+  user who only sees the output without the possibility of direct
+  interaction, which the passage now gives; the dropped sentence is not in
+  the prompt. On the same word the passage gained the sentence on the cases
+  outside a paragraph's scope, the closing example now answers
+  generates_synthetic_content true for the chatbot, and the schema sentence
+  of interacts_with_natural_persons keeps "the capability of" and
+  "genuine". Ruling R2 (the document cited by the number and date its
+  first page prints) stands on the owner's "ok" of the same day.
 
 ## 17. Implementation-traceability convention
 
