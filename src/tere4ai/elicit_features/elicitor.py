@@ -4,7 +4,8 @@
 @implements: DEC-23
 @implements: DEC-32
 @implements: DEC-33
-@grounded_by: REF-17, REF-16
+@implements: DEC-34
+@grounded_by: REF-17, REF-16, ADD-171
 
 The trust split of USER.md holds: the LLM extracts FACTS from the given
 text, the rule ladder decides. The elicitor never outputs a risk category.

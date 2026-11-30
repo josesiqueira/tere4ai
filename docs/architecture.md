@@ -1619,6 +1619,8 @@ way round.
   from B160).
   Amended 2026-11-26 (B185, DEC-33): the prompt of record is
   elicit_features v10 since DEC-33; v9 stays the prompt of B184's record.
+  Amended 2026-12-01 (B187, DEC-34): the prompt of record is
+  elicit_features v11 since DEC-34; v10 stays the prompt of B185's record.
 
 - DEC-24: the HTTP facade can run the generator of /api/backlog and
   /api/evidence without the judge and judge the kept answer on a later
@@ -2842,6 +2844,12 @@ way round.
   for a fact conflict beside an Article 6(3) candidacy, left to B185
   above, are done: the note says "a fact that is true", and the causes of
   review are named together, in order, by review_causes.py.
+  Amended 2026-12-01 (B187, DEC-34): the sentence above, "the prompt of
+  record is elicit_features v10, and the benchmark features are elicited
+  again with it", is of its day; the prompt of record is elicit_features
+  v11 since DEC-34, v10 stays the prompt of B185's record, and the facts
+  elicited with v10 are refused by a run that names them until they are
+  elicited again with v11.
 - DEC-33: the classifier's domain is a closed list of the eight areas of
   Annex III and none_of_these_areas, and a listed use decides: the domain
   is read only when no listed use of any point is true, a level that rests
@@ -3007,6 +3015,9 @@ way round.
   description states, and unknown otherwise; no conversion writes
   none_of_these_areas; each conversion is listed for the owner. Runs made
   before this decision are read with tag v2.0.0-beta.1.
+  Amended 2026-12-01 (B187, DEC-34): the elicitation prompt of record is
+  v11, v10 with one passage on how the Commission's guidelines on Article
+  50 read two facts; v10 stays the prompt of B185's record.
   Considered and not taken: positional identifiers or the headings as
   values; reading unknown listed uses as no on the value
   none_of_these_areas, a confident low answer on a value no person may
@@ -3168,6 +3179,9 @@ way round.
   of B184's record, pinned by its sha256. The classify_ai_system tool
   description defines annex_iii_area_unconfirmed, names the nine values,
   area_conflicts, the candidate's null and the refused input's null fria.
+  Amended 2026-12-01 (B187, DEC-34): elicit_features v11 is the default
+  and the prompt of record; v10 stays the prompt of B185's record, pinned
+  by its sha256 in tests/unit/test_elicit_prompt_v11.py.
   Measured by the reviewers of tasks 2, 4, 5, 6 and 7, on generated inputs
   paired against the commit before each task (the card's execution log in
   the private research repository holds each count): no level changed in
@@ -3384,6 +3398,80 @@ way round.
   test_candidate_field.py, test_requirements_area.py, test_review_causes.py,
   test_domain_values.py, test_elicit_prompt_v10.py and
   test_web_copy_honesty.py.
+
+- DEC-34: the elicitation prompt reads the two facts of Article 50(1) and
+  (2), interacts_with_natural_persons and generates_synthetic_content, as
+  the Commission's guidelines on Article 50 read them, and elicit_features
+  v11, which states that reading, is the default and the prompt of record
+  (added 2026-12-01; thesis task B187, the plan
+  sdd/2026-12-01-B187-article-50-reading/plan.md and its rulings R1 to R4
+  in the private research repository; the owner's words, 2026-11-30: "just
+  to be clear i agree with this commissions guidelines about article 50").
+  grounded_by ADD-171 (OFF): Guidelines on the implementation of the
+  transparency obligations for certain AI systems under Article 50 of
+  Regulation (EU) 2024/1689, Communication from the Commission, C(2026)
+  7702 final, non-binding by their own point 5.
+  What v11 adds. v11 is v10 with one passage in the section "### Article
+  50 transparency facts", after the paragraph that ends "each is answered
+  with the exceptions its subparagraph states." and before the facts of
+  Article 50(1); nothing else differs. For interacts_with_natural_persons
+  it quotes the guidelines' definition of interaction, "a bidirectional
+  exchange of information or actions between natural persons and the AI
+  system with a genuine conversational or responsive character", says
+  that one exchange is enough and that the interaction is direct (a person
+  who receives the output only through another person does not interact
+  with the system), and gives the guidelines' examples on each side: true
+  for voice assistants, chatbots and conversational agents, AI agents
+  capable of directly interacting with natural persons and the others they
+  list; false for recommender systems, spam filters, search and retrieval
+  of information without generating or modifying content, single-turn
+  route-planning tools and the others they list. A person entering data
+  and receiving a result is not by itself an interaction, and where the
+  description does not show whether the person exchanges with the system
+  or only receives its output the fact is omitted (ruling R1, provisional,
+  awaiting the owner: the case the guidelines leave open). For
+  generates_synthetic_content it quotes the guidelines' sentence on
+  content generation and says that the fact is true for a system that
+  itself generates or manipulates audio, image, video or text content, and
+  false for output that only reproduces, selects, ranks or arranges
+  existing content, for a system that extracts and structures data without
+  summarising it, for a short sequence of numbers, symbols or letters, for
+  source code and for output sent only from machine to machine; where the
+  description does not say what the output is, the fact is omitted. The
+  passage cites the document by the number its first page prints and no
+  date (ruling R2, provisional, awaiting the owner). The schema
+  descriptions of the two facts gain one sentence each, after the Act's
+  words, naming the reading.
+  What does not change. The guidelines are non-binding; they decide no
+  rule of the classifier. The classifier's rules, the names and the number
+  of the facts, and the rule of v10 that the facts of Article 50(1) and
+  (2) are answered by what the system does, whatever exception of the
+  paragraph applies, are unchanged. v10 stays byte for byte as the prompt
+  of B185's record, its sha256 held by a test. The stored facts elicited
+  with v10 (eval/gold/benchmark_features_full_v10.json,
+  eval/gold/development_features.json) are kept, and scripts/run_ablations.py
+  refuses them in a run that names them, as it refuses facts of any prompt
+  other than the prompt of record (ruling R4), until a new elicitation with
+  v11 is run, a paid run that is not part of this decision and needs the
+  owner's word. Prompt v11 has not been run with a model.
+  Defense: Article 3 of the Act defines neither interaction nor synthetic
+  content (checked against the definitions of layer1.json), and the
+  Commission's guidelines on Article 50, which Article 96(1)(d) of the
+  Act requires of the Commission, give the reading the owner agrees with;
+  stating it in the prompt makes the model answer the two facts by that
+  reading, with its examples, where it was left to the model's own reading
+  of the Act's words. Cost if wrong: one passage, two schema sentences and
+  a prompt version; the classifier and the stored data are untouched.
+  verify: prompts/elicit_features/v11.md;
+  src/tere4ai/elicit_features/elicitor.py (DEFAULT_PROMPT_VERSION);
+  schema/json_schemas/system_features.schema.json (the descriptions of
+  interacts_with_natural_persons and generates_synthetic_content);
+  tests/unit/test_elicit_prompt_v11.py (v11 is v10 with the passage word
+  for word, v10's sha256, the three kinds named under false, a recommender,
+  a search tool and a single-turn route planner elicited with neither fact
+  true and a chatbot with interaction true, on mock model answers),
+  test_elicit_prompt_v10.py and test_run_ablations_stored_facts.py;
+  CHANGELOG.md names the change.
 
 ## 17. Implementation-traceability convention
 
