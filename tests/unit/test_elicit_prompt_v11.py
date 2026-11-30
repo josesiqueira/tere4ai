@@ -59,7 +59,8 @@ the capability of a bidirectional exchange of information or actions between
 natural persons and the AI system with a genuine conversational or
 responsive character." A person gives the system input (text, voice, an
 action) and the system responds to that person with output that fits the
-input. One exchange is enough, the guidelines' words: "The interaction may
+input. The interaction does not have to be started by the person. One
+exchange is enough, the guidelines' words: "The interaction may
 be a one-time exchange (e.g. single prompt followed with a single reply)".
 The interaction is direct: a person who receives the system's output only
 through another person (a customer service agent who writes to customers
@@ -78,7 +79,8 @@ with the help of an assistance tool) does not interact with the system.
   (virtual try-on, room staging); single-turn route-planning tools;
   industrial robots that operate in a closed setting; systems that only
   passively collect data.
-- A person entering data and receiving a result is not by itself an
+- This project's reading, where the guidelines leave the line open: a
+  person entering data and receiving a result is not by itself an
   interaction in this sense. Where the description does not say how a person
   uses the system, or does not show whether the person exchanges with it or
   only receives its output, omit the fact.
@@ -89,11 +91,12 @@ manipulates audio, image, video or text content, the guidelines' words:
 system (e.g. based on a human prompt), such as generating a synthetic image
 or a song."
 - False, the guidelines' cases: output that only reproduces, selects, ranks
-  or arranges existing content (a playlist, a list of recommendations,
-  search results); a system that extracts and structures data but does not
-  summarise it; output that is a short sequence of numbers, symbols or
-  letters (a single word, a caption, a data label); source code; output sent
-  only from machine to machine and never shown to a person.
+  or arranges existing content (a playlist, a list of recommendations); a
+  system used in internal analytical processes that extracts and structures
+  data but does not summarise it; output that is a short sequence of
+  numbers, symbols or letters (a single word, an image caption, a data
+  label); source code; output sent only from machine to machine and never
+  shown to a person.
 - Where the description does not say what the system's output is, omit the
   fact.
 """
@@ -113,7 +116,8 @@ GUIDELINES_QUOTES = (
 INTERACTS_SENTENCE = (
     "Read as the Commission's guidelines on Article 50 read it (C(2026) 7702 final, non-binding): a "
     "bidirectional exchange between a person and the system with a conversational or responsive character; a "
-    "recommender system, a search and retrieval tool and a single-turn route-planning tool are outside."
+    "recommender system, a search and retrieval tool that does not generate or modify content and a single-turn "
+    "route-planning tool are outside."
 )
 SYNTHETIC_SENTENCE = (
     "Read as the Commission's guidelines on Article 50 read it (C(2026) 7702 final, non-binding): the system "
@@ -243,7 +247,9 @@ def test_the_only_quotations_that_are_not_the_acts_are_the_guidelines_three(dump
     (INTERACTS, "search and retrieval of information without generating or modifying content"),
     (INTERACTS, "single-turn route-planning tools"),
     (SYNTHETIC, "a list of recommendations"),
-    (SYNTHETIC, "search results"),
+    # Fix round 1: the guidelines do not name search results under this fact;
+    # the words that cover a search tool's output are these.
+    (SYNTHETIC, "reproduces, selects, ranks or arranges existing content"),
 ])
 def test_the_passage_names_the_kind_under_false_of_its_fact(fact, phrase):
     lists = _fact_lists(fact)
@@ -267,10 +273,23 @@ def test_the_false_list_check_fails_when_the_passage_loses_a_kind():
         V11 = original
 
 
+def test_the_interaction_need_not_be_started_by_the_person():
+    # Fix round 1 (ADD-171): the sentence follows the one that ends "fits the input."
+    passage = _flat(PASSAGE)
+    assert "output that fits the input. The interaction does not have to be started by the person." in passage
+
+
+def test_the_second_fact_names_no_search_results():
+    # Fix round 1: "search results" is not among the guidelines' cases for
+    # generates_synthetic_content.
+    assert "search results" not in _fact_lists(SYNTHETIC)["False"]
+    assert "a system used in internal analytical processes" in _fact_lists(SYNTHETIC)["False"]
+
+
 def test_the_passage_omits_the_fact_where_the_description_does_not_show_an_exchange():
     passage = _flat(PASSAGE)
-    assert ("A person entering data and receiving a result is not by itself an interaction in this sense."
-            in passage)
+    assert ("This project's reading, where the guidelines leave the line open: a person entering data and "
+            "receiving a result is not by itself an interaction in this sense." in passage)
     assert "only receives its output, omit the fact." in passage
     assert "Where the description does not say what the system's output is, omit the fact." in passage
 
@@ -317,9 +336,10 @@ def _reply(flags: dict[str, bool], quotes: dict[str, str]) -> str:
     (SEARCH, {INTERACTS: False, SYNTHETIC: False},
      {INTERACTS: "A search tool for a company's internal documents",
       SYNTHETIC: "lists them by relevance, without changing them"}),
-    (ROUTE_PLANNER, {INTERACTS: False, SYNTHETIC: False},
-     {INTERACTS: "The driver enters a start and a destination once",
-      SYNTHETIC: "returns the routes ranked by travel time"}),
+    # Fix round 1: the route planner's description does not say its output is
+    # content, so the reply omits generates_synthetic_content.
+    (ROUTE_PLANNER, {INTERACTS: False},
+     {INTERACTS: "The driver enters a start and a destination once"}),
 ], ids=["recommender", "search", "route_planner"])
 def test_the_three_kinds_come_out_of_elicit_with_neither_fact_true(description, flags, quotes, dump):
     for quote in quotes.values():

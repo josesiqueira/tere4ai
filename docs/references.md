@@ -2496,6 +2496,11 @@ facts (../thesis/research/2026-11-30-fact-judge-pilot/), staged in
 ../thesis/refs/triage-article-50-guidelines/. Jose, 2026-11-30: "just to be clear i
 agree with this commissions guidelines about article 50". Note written 2026-11-30
 (../thesis/refs/notes/ADD-171.md).
+Added 2026-12-01 (B187): as of 2026-12-01 elicit_features v11 (prompts/elicit_features/v11.md)
+and DEC-34 (docs/architecture.md) cite it, so the sentence above "No prompt or decision
+cites it yet" is of its day; sections 4.1.1 (point (58), the content generation sentence the
+prompt quotes) and 4.1.3 (points (65) and (68), the cases outside generates_synthetic_content)
+were also read for the prompt's passage (the note's quotes q7 and q14 to q18).
 
 **[ADD-172]** PEER. "Large Language Models' Trustworthiness in the Light of the EU AI
 Act: A Systematic Mapping Study", Billah, Hamjaya, Shiralizade, Singh, Inam, Applied

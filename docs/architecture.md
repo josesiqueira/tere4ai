@@ -718,6 +718,10 @@ claims no literature grounding, and may name sources that bear on it as
 DEC-18, DEC-20 to DEC-25, DEC-28 to DEC-32). The thesis presents the first kind
 as grounded design and the second as engineering practice, never the other
 way round.
+Amended 2026-12-01 (B187, DEC-34): DEC-33 is of the second kind (it is
+labelled "Engineering decision" and needs no literature grounding), and
+DEC-34 of the first (it carries grounded_by ADD-171, an OFF source, and is
+not labelled an engineering decision).
 
 - DEC-01: Layer 1 parsed deterministically, no LLM. Engineering MUST (determinism,
   reproducibility, no-silent-degradation, Section 13); corroborated by REF-27, REF-08.
@@ -3418,24 +3422,28 @@ way round.
   it quotes the guidelines' definition of interaction, "a bidirectional
   exchange of information or actions between natural persons and the AI
   system with a genuine conversational or responsive character", says
-  that one exchange is enough and that the interaction is direct (a person
+  that the interaction does not have to be started by the person, that
+  one exchange is enough and that the interaction is direct (a person
   who receives the output only through another person does not interact
   with the system), and gives the guidelines' examples on each side: true
   for voice assistants, chatbots and conversational agents, AI agents
   capable of directly interacting with natural persons and the others they
   list; false for recommender systems, spam filters, search and retrieval
   of information without generating or modifying content, single-turn
-  route-planning tools and the others they list. A person entering data
-  and receiving a result is not by itself an interaction, and where the
-  description does not show whether the person exchanges with the system
-  or only receives its output the fact is omitted (ruling R1, provisional,
-  awaiting the owner: the case the guidelines leave open). For
+  route-planning tools and the others they list. Labelled in the prompt as
+  this project's reading where the guidelines leave the line open, a
+  person entering data and receiving a result is not by itself an
+  interaction, and where the description does not show whether the person
+  exchanges with the system or only receives its output the fact is
+  omitted (ruling R1, provisional, awaiting the owner). For
   generates_synthetic_content it quotes the guidelines' sentence on
   content generation and says that the fact is true for a system that
   itself generates or manipulates audio, image, video or text content, and
   false for output that only reproduces, selects, ranks or arranges
-  existing content, for a system that extracts and structures data without
-  summarising it, for a short sequence of numbers, symbols or letters, for
+  existing content (a playlist, a list of recommendations), for a system
+  used in internal analytical processes that extracts and structures data
+  without summarising it, for a short sequence of numbers, symbols or
+  letters (a single word, an image caption, a data label), for
   source code and for output sent only from machine to machine; where the
   description does not say what the output is, the fact is omitted. The
   passage cites the document by the number its first page prints and no
