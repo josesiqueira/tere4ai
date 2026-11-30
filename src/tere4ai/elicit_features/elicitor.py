@@ -80,7 +80,12 @@ PROMPT_NAME = "elicit_features"
 # from the description's own words; asks the 56 facts of the schema, the
 # two Article 50(4) facts under their own heading; v9 stays as the prompt of
 # B184's record.
-DEFAULT_PROMPT_VERSION = "v10"
+# B187 (DEC-34, ADD-171): v11 is v10 with one passage in the section on the
+# Article 50 transparency facts, stating how the Commission's guidelines on
+# Article 50 (C(2026) 7702 final, non-binding) read
+# interacts_with_natural_persons and generates_synthetic_content; v10 stays
+# as the prompt of B185's record.
+DEFAULT_PROMPT_VERSION = "v11"
 MIN_QUOTE_WORDS = 3
 # B184 fix round 1: the note for a field or flag outside the schema.
 OUTSIDE_SCHEMA_NOTE = "{path} was proposed but is not a fact of the schema; it was not kept"

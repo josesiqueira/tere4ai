@@ -11,7 +11,8 @@ B185 (ruling P27): v9 is the prompt of B184's record; from B185 Task 5 on the
 schema has two more facts (the duties of Article 50(4)), so the tests that
 compare v9 with the facts read FLAGS_OF_V9 and ARTICLE_50_RULES_OF_V9 of
 tests/unit/flags_of_record.py, frozen at 09472d6, never the live schema or
-ARTICLE_50_RULES. Task 8 made v10 the prompt of record.
+ARTICLE_50_RULES. Task 8 made v10 the prompt of record; B187 Task 1 made v11
+the prompt of record (DEC-34).
 """
 
 from __future__ import annotations
@@ -107,9 +108,10 @@ def _example() -> tuple[str, dict]:
 V9_SHA256 = "7d902c912b29b1e3af3f948b8f185bc834a854db03d5501bf93737758c170d02"
 
 
-def test_v9_is_kept_and_v10_is_the_prompt_of_record():
+def test_v9_is_kept_and_v11_is_the_prompt_of_record():
     assert hashlib.sha256((PROMPTS / "v9.md").read_bytes()).hexdigest() == V9_SHA256
-    assert DEFAULT_PROMPT_VERSION == "v10"
+    # B187 Task 1: v11 is the prompt of record (DEC-34).
+    assert DEFAULT_PROMPT_VERSION == "v11"
     assert (PROMPTS / "v8.md").is_file()
 
 

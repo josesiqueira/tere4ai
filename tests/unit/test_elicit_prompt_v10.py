@@ -1,4 +1,4 @@
-"""Prompt v10 of elicit_features, the prompt of record (B185 Task 8, DEC-33),
+"""Prompt v10 of elicit_features, B185's prompt of record (B185 Task 8, DEC-33),
 and the tool description of classify_ai_system that names the answer's new
 fields.
 
@@ -15,12 +15,17 @@ facts of the live schema in the schema file's order; a section
 prompt of B184's record (ruling P27). Offline only: the repository's dump,
 FakeClient replies, no model and no network.
 
+B187 Task 1 (DEC-34): v11 is the prompt of record; v10 is kept byte for byte
+as the prompt of B185's record, its sha256 held in test_elicit_prompt_v11.py,
+and the tests below that run the elicitor name v10.
+
 @implements: DEC-33
 """
 
 from __future__ import annotations
 
 import ast
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -159,16 +164,22 @@ def _docstring(name: str) -> str:
 
 # The prompt of record --------------------------------------------------------
 
-def test_v10_is_the_prompt_of_record():
+# B187 Task 1: v11 is the prompt of record; v10 is kept byte for byte as the
+# prompt of B185's record (the sha256 of the file at 0ff0613).
+V10_SHA256 = "51093c53d7a5766b3b872f02c9667f7ecc6dac7134e699aa12de13e753e79836"
+
+
+def test_v10_is_kept_and_v11_is_the_prompt_of_record():
     assert V10, "prompts/elicit_features/v10.md is missing"
-    assert DEFAULT_PROMPT_VERSION == "v10"
+    assert hashlib.sha256(V10_PATH.read_bytes()).hexdigest() == V10_SHA256
+    assert DEFAULT_PROMPT_VERSION == "v11"
 
 
 def test_v10_renders_over_the_build_with_every_provision_resolved(dump):
     system, record = render_prompt(dump, SNAPSHOTS_DIR, "v10")
     assert record["version"] == "v10" and "{{provision:" not in system
-    # The default renders v10.
-    assert render_prompt(dump, SNAPSHOTS_DIR)[1]["version"] == "v10"
+    # B187 Task 1: the default renders v11, the prompt of record.
+    assert render_prompt(dump, SNAPSHOTS_DIR)[1]["version"] == "v11"
 
 
 def test_v10_renders_no_deleted_provision_and_only_the_tables_nodes(dump):
@@ -486,13 +497,14 @@ def test_v10_example_answers_every_point_5_listed_use_false_and_classifies_witho
     assert answer["risk_category"] == "limited_risk"
 
 
-# The elicitor under the default version (mock model answers only) ------------------
+# The elicitor under v10, named (mock model answers only) ---------------------------
 
 def test_v10_elicitation_with_a_fake_client_keeps_a_listed_use_fact(dump):
     reply = {"features": {"flags": {"annex_iii_4b_work_relationships": True}},
              "quotes": {"flags.annex_iii_4b_work_relationships": "scores each office worker's productivity"}}
+    # B187 Task 1: v10 is no longer the default, so it is named.
     result = elicit(DESCRIPTION, FakeClient({DESCRIPTION[:30]: json.dumps(reply)}), dump=dump,
-                    snapshots_dir=SNAPSHOTS_DIR)
+                    snapshots_dir=SNAPSHOTS_DIR, prompt_version="v10")
     assert result.features["flags"] == {"annex_iii_4b_work_relationships": True}
     assert result.prompt["version"] == "v10"
 
@@ -502,7 +514,7 @@ def test_a_proposed_none_of_these_areas_is_dropped_under_v10(dump):
              "quotes": {"domain": "An internal tool that scores",
                         "flags.annex_iii_4b_work_relationships": "scores each office worker's productivity"}}
     result = elicit(DESCRIPTION, FakeClient({DESCRIPTION[:30]: json.dumps(reply)}), dump=dump,
-                    snapshots_dir=SNAPSHOTS_DIR)
+                    snapshots_dir=SNAPSHOTS_DIR, prompt_version="v10")
     assert result.prompt["version"] == "v10"
     assert "domain" not in result.features and "domain" not in result.quotes
     assert {"path": "domain", "reason": DOMAIN_DROP_NONE_REASON} in result.dropped
