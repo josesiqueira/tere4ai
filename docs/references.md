@@ -2545,6 +2545,31 @@ evaluated (43 papers, 28 metrics set against four quality characteristics of ISO
 it we need to investigate it more too". Note written 2026-12-01
 (../thesis/refs/notes/ADD-174.md).
 
+**[ADD-175]** PEER. "The Gap Between Trustworthy AI Research and Trustworthy Software
+Research: A Tertiary Study", Liu, Li, Zhang, Jin, Wang, Shao, ACM Computing Surveys,
+vol. 57, no. 3, article 52, November 2024, 40 pages, DOI 10.1145/3694964 (all fields from
+the first page of the held PDF). Held as
+../thesis/refs/ADD-175_GapTrustworthyAITrustworthySoftware.pdf, the published ACM version,
+from Jose's Zotero library, read in part (abstract, research questions, the finding on
+the research questions of secondary studies, the research directions). SUPPORTING.
+Grounds: no paper yet; held for the motivation of the Mapping Trustworthiness paper (141
+secondary studies; most pose what-type questions; the authors call for research on when,
+where and how practices are applied, to help practitioners). Jose, 2026-12-01: "Yes".
+Note written 2026-12-01 (../thesis/refs/notes/ADD-175.md).
+
+**[ADD-176]** PEER. "Mapping the Trust Terrain: LLMs in Software Engineering - Insights
+and Perspectives", Khati, Liu, Palacio, Zhang, Poshyvanyk, ACM Transactions on Software
+Engineering and Methodology, vol. 35, no. 11, pp. 1 to 37, 2026, DOI 10.1145/3771282
+(title, authors and DOI from the first page of the held PDF; volume, issue, pages and
+year from the Crossref record of the DOI, looked up on 2026-12-01). Held as
+../thesis/refs/ADD-176_MappingTrustTerrain.pdf, the version ACM published online before
+the issue, from Jose's Zotero library, read in part (abstract, research questions,
+conclusion); its arXiv version 2 was read in full on 2026-11-27. SUPPORTING. Grounds: no
+paper yet; held as a neighbour of the Mapping Trustworthiness paper (88 articles, 18 on
+LLMs in software engineering; definitions, antecedents and metrics of trust; the authors
+state that trustworthiness has to be evaluated with defined metrics). Jose, 2026-12-01:
+"And yes for Kathi". Note written 2026-12-01 (../thesis/refs/notes/ADD-176.md).
+
 ## Dropped in the 2026-07 consolidation (do not cite, do not re-add)
 
 These were removed from the register. They are recorded here in plain text (not
