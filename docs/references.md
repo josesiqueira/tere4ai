@@ -2516,6 +2516,35 @@ by affiliation; no technique or evaluation method of the primary studies is name
 there is no citation analysis). Jose, 2026-12-01: "Get billah register it and read it in
 full". Note written 2026-12-01 (../thesis/refs/notes/ADD-172.md).
 
+**[ADD-173]** PEER. "The Landscape of Generative AI in Information Systems: A Synthesis
+of Secondary Reviews and Research Agendas", Jarzębowicz, Przybyłek, Estima, Ng, Swacha,
+Zielosko, Madeyski, Carroll, Kemell, Marcinkowski, Rodrigues da Silva, Stray, Iivari,
+Nguyen-Duc, Melegati, Delibašić, Insfran, e-Informatica Software Engineering Journal,
+vol. 21, issue 1, pp. 1 to 72, 2027, DOI 10.37190/e-inf270101, available online 24 August
+2026 (all fields from the first page of the held PDF). Held as
+../thesis/refs/ADD-173_GenAIInformationSystemsLandscape.pdf, the published version, open
+access, CC BY-SA 4.0, 72 pages, read in part (first page, Introduction, Method, end
+matter, the passages on trust). SUPPORTING. Grounds: no paper yet; held as the closest
+precedent in the target journal for the design of the Mapping Trustworthiness paper (a
+tertiary study of 28 secondary studies and research agendas that pairs "bibliometric
+analysis and thematic synthesis", analyses in two streams, cites SEGRESS, and draws its
+corpus from outside software engineering). Jose, 2026-12-01: "You can register it". Note
+written 2026-12-01 (../thesis/refs/notes/ADD-173.md).
+
+**[ADD-174]** PEER. "Measuring the quality of generative AI systems: Mapping metrics to
+quality characteristics. Snowballing literature review", Yu, Alégroth, Chatzipetrou,
+Gorschek, Information and Software Technology, vol. 186, article 107802, 2025, DOI
+10.1016/j.infsof.2025.107802 (all fields from the first page of the held PDF; the printed
+title separates "characteristics" and "Snowballing" with a dash). Held as
+../thesis/refs/ADD-174_MeasuringQualityGenAISystems.pdf, the published version, open
+access, CC BY 4.0, 21 pages, read in part (abstract, research questions, pages 1 to 4);
+to be read in full. SUPPORTING. Grounds: no paper yet; held as the closest neighbour found
+for the question of the Mapping Trustworthiness paper on how LLM trustworthiness is
+evaluated (43 papers, 28 metrics set against four quality characteristics of ISO/IEC
+25023, three types of evaluation method). Jose, 2026-12-01: "take that yu and register
+it we need to investigate it more too". Note written 2026-12-01
+(../thesis/refs/notes/ADD-174.md).
+
 ## Dropped in the 2026-07 consolidation (do not cite, do not re-add)
 
 These were removed from the register. They are recorded here in plain text (not
