@@ -2476,6 +2476,27 @@ testing without an answer key
 Jose, 2026-11-27: "Approval of the 31 staged sources on testing elicitation. Also
 approved". Note written 2026-11-27 (../thesis/refs/notes/ADD-170.md).
 
+**[ADD-171]** OFF. "Guidelines on the implementation of the transparency obligations
+for certain AI systems under Article 50 of Regulation (EU) 2024/1689 (the 'AI Act')",
+Communication from the Commission, C(2026) 7702 final, Brussels, 5.11.2026,
+https://ec.europa.eu/newsroom/dae/redirection/document/131215 (number, date and title as
+printed on the first page of the held PDF; the Commission's library page that links the
+document prints "Publication 20 July 2026", and which date is cited is to be settled
+before a paper cites it). Held as ../thesis/refs/ADD-171_ECGuidelinesArticle50.pdf: the
+Commission's English PDF, 51 pages, read in part (point 5, section 3.1.1 with its two
+lists of examples, section 4.1.3). Official and, by its own point 5, non-binding; the
+guidelines Article 96(1)(d) of the Act requires of the Commission. SUPPORTING. Grounds:
+the reading of two facts of the elicitation, interacts_with_natural_persons (Article
+50(1): interaction as a bidirectional exchange with a genuine conversational or
+responsive character; recommender systems, search and retrieval, and single-turn
+route-planning tools named as outside) and generates_synthetic_content (Article 50(2):
+output that only reproduces or arranges existing content is not covered). No prompt or
+decision cites it yet. Found on 2026-11-30 after the pilot of a judge over the elicited
+facts (../thesis/research/2026-11-30-fact-judge-pilot/), staged in
+../thesis/refs/triage-article-50-guidelines/. Jose, 2026-11-30: "just to be clear i
+agree with this commissions guidelines about article 50". Note written 2026-11-30
+(../thesis/refs/notes/ADD-171.md).
+
 ## Dropped in the 2026-07 consolidation (do not cite, do not re-add)
 
 These were removed from the register. They are recorded here in plain text (not
