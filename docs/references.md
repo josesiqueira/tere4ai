@@ -2497,6 +2497,20 @@ facts (../thesis/research/2026-11-30-fact-judge-pilot/), staged in
 agree with this commissions guidelines about article 50". Note written 2026-11-30
 (../thesis/refs/notes/ADD-171.md).
 
+**[ADD-172]** PEER. "Large Language Models' Trustworthiness in the Light of the EU AI
+Act: A Systematic Mapping Study", Billah, Hamjaya, Shiralizade, Singh, Inam, Applied
+Sciences, vol. 15, article 7640, 2025, published 8 July 2025, DOI 10.3390/app15147640
+(journal, volume, article number, date, authors and DOI from the first page of the held
+PDF). Held as ../thesis/refs/ADD-172_LLMTrustworthinessEUAIAct.pdf, the published MDPI
+version, open access, CC BY 4.0, 39 pages, read in full on 2026-12-01. SUPPORTING.
+Grounds: no paper yet; held as the closest neighbour of the Mapping Trustworthiness
+paper (12,277 records from IEEE Xplore, the ACM Digital Library, Scopus and Web of
+Science, 2019 to June 2024; 2735 studies classified from title, abstract and keywords by
+model, by the Act's trustworthiness aspects, by application domain, by research type and
+by affiliation; no technique or evaluation method of the primary studies is named, and
+there is no citation analysis). Jose, 2026-12-01: "Get billah register it and read it in
+full". Note written 2026-12-01 (../thesis/refs/notes/ADD-172.md).
+
 ## Dropped in the 2026-07 consolidation (do not cite, do not re-add)
 
 These were removed from the register. They are recorded here in plain text (not
