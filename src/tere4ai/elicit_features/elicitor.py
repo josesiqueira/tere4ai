@@ -406,7 +406,15 @@ def elicit(
     notes: list[str] = []
 
     for attempt in (1, 2):
-        raw = generator.complete(system, description)
+        try:
+            raw = generator.complete(system, description)
+        except Exception as exc:
+            # B193 fix round 1 (F6): an error on attempt 2 (a refusal, a cut reply)
+            # carries attempt 1's note, so its caller can keep it beside the stop;
+            # the error itself is raised unchanged
+            for note in notes:
+                exc.add_note(note)
+            raise
         try:
             candidate = json.loads(raw)
         except (TypeError, json.JSONDecodeError):

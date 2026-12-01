@@ -43,14 +43,17 @@ def usage_cost(usage: dict[str, Any] | None, price: dict[str, Any]) -> float:
     price, output tokens (reasoning included, as billed) at the output price.
     B193: the prompt cache tokens an Anthropic reply reports apart from
     input_tokens, cache_creation_input_tokens at the row's cache_write_5m price
-    and cache_read_input_tokens at its cache_read price; a usage with cache
-    tokens and a row without the price is a configuration error, since the
-    spend cannot be known."""
+    and cache_read_input_tokens at its cache_read price; B193 fix round 1 (F3):
+    unreported_input_tokens, the estimated input of attempts that failed with no
+    usage reported, at the cache_write_5m price. A usage with such tokens and a
+    row without the price is a configuration error, since the spend cannot be
+    known."""
     usage = usage or {}
     total = (usage.get("input_tokens", 0) * float(price["input"])
              + usage.get("output_tokens", 0) * float(price["output"]))
     for usage_key, price_key in (("cache_creation_input_tokens", "cache_write_5m"),
-                                 ("cache_read_input_tokens", "cache_read")):
+                                 ("cache_read_input_tokens", "cache_read"),
+                                 ("unreported_input_tokens", "cache_write_5m")):
         count = usage.get(usage_key, 0)
         if not count:
             continue

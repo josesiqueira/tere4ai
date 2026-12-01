@@ -45,18 +45,24 @@ prices; the run elicits with AnthropicGenerator, built from that row and
 ANTHROPIC_API_KEY, a comparison set beside the facts of record, never the
 facts of record. Without the option the run is the one above, unchanged.
 With it: the output defaults to
-eval/gold/benchmark_features_full_<prompt version>_<model>.json, with its
-checkpoint beside it (R7); every entry and the output name the model
-declaration of the model that elicited (elicitor_public_dict); the spend counts
-the cache writes and reads at their prices; a refusal or a reply cut by
-max_tokens is recorded on its item (stop) with no facts, the run going on to
-the next item (R5), and the output lists them in stops_by_item; --dry-run
-prices the plan by R8 (2.92 characters per token, the visible reply of
-1,100 tokens over 1 - r for the judge's reasoning shares, and the input as one
-cache write and reads beside the case where no call reads the cache) and
-builds no client. R4's cache premise is one call at a time
-(--max-in-flight 1); with more in flight, the first calls may each write the
-cache.
+eval/gold/benchmark_features_<benchmark>_<prompt version>_<model>.json, the
+benchmark part being the --benchmark file's stem without _payload ("full" for
+the full payload), with its checkpoint beside it (R7, fix round 1 F5); an --out
+whose name does not hold the model id, and an output that exists with no
+checkpoint beside it (a finished run), are refused before any call (F2);
+--max-in-flight above 1 is refused, since R4's cache premise and the client's
+ceiling need one call at a time (F1); every entry and the output name the
+model declaration of the model that elicited (elicitor_public_dict); the spend
+counts the cache writes and reads at their prices and the attempts that failed
+(F3); the client refuses, before every request it sends, a request whose worst
+case would bring the spend past --max-usd, which stops the run as the ceiling
+does (F1); a refusal or a reply cut by max_tokens is recorded on its item
+(stop) with no facts, beside the note of an unparseable first attempt, the run
+going on to the next item (R5, F6), and the output lists them in
+stops_by_item and every item's notes in notes_by_item; --dry-run prices the
+plan by R8 (2.92 characters per token, the visible reply of 1,100 tokens over
+1 - r for the judge's reasoning shares, and the input as one cache write and
+reads beside the case where no call reads the cache) and builds no client.
 """
 
 from __future__ import annotations
@@ -79,6 +85,7 @@ from tere4ai.elicit_features.elicitor import (  # noqa: E402
 from tere4ai.elicit_features.provisions import ProvisionUnresolved  # noqa: E402
 from tere4ai.eval import harness  # noqa: E402
 from tere4ai.extract_norms.model_clients import (  # noqa: E402
+    CHARS_PER_TOKEN_ANTHROPIC,
     TERMINAL_POLICY,
     AnthropicGenerator,
     InferenceBackendRefused,
@@ -119,14 +126,17 @@ DRY_RUN_OUTPUT_TOKENS_PER_CALL = 1100
 # reasoning shares r of billed output of docs/benchmark_cost_estimate.md (low
 # 0.446 measured at the API default, central 0.82 and high 0.90; none measured
 # on Fable 5.2); billed output per call = the visible reply / (1 - r)
-DRY_RUN_CHARS_PER_TOKEN_ANTHROPIC = 2.92
+DRY_RUN_CHARS_PER_TOKEN_ANTHROPIC = CHARS_PER_TOKEN_ANTHROPIC
 DRY_RUN_REASONING_SHARES = (("low", 0.446), ("central", 0.82), ("high", 0.90))
 
 
-def _elicitor_out(prompt_version: str, model: str) -> Path:
-    """B193 (plan R7): the output a run with --elicitor-model writes when --out
-    is not given, named after the prompt version and the model."""
-    return DEFAULT_OUT.with_name(f"benchmark_features_full_{prompt_version}_{model}.json")
+def _elicitor_out(benchmark: Path, prompt_version: str, model: str) -> Path:
+    """B193 (plan R7, fix round 1 F5): the output a run with --elicitor-model
+    writes when --out is not given, named after the benchmark file (its stem
+    without _payload: "full" for data/snapshots/benchmark/full_payload.json,
+    "benchmark_sample" for the frozen sample), the prompt version and the model."""
+    part = benchmark.stem.removesuffix("_payload")
+    return DEFAULT_OUT.with_name(f"benchmark_features_{part}_{prompt_version}_{model}.json")
 
 
 def _anthropic_dry_run(system: str, texts: list[str], price: dict, model: str, prompt_version: str,
@@ -179,14 +189,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--out", type=Path, default=None,
                         help="the output (default eval/gold/benchmark_features.json; with --elicitor-model "
-                             "eval/gold/benchmark_features_full_<prompt version>_<model>.json)")
+                             "eval/gold/benchmark_features_<benchmark>_<prompt version>_<model>.json, <benchmark> "
+                             "the --benchmark file's stem without _payload)")
     parser.add_argument(
         "--prompt-version", default=DEFAULT_PROMPT_VERSION,
         help="elicitor prompt version, recorded in the output (default: the elicitor's own)",
     )
     parser.add_argument("--elicitor-model", default=None,
                         help="a Claude model declared in config/model_parameters.json that elicits in place of the "
-                             "generator of record, for a comparison set (B193)")
+                             "generator of record, for a comparison set (B193); needs --max-in-flight 1 and an "
+                             "--out whose name holds the model id, and never writes over a finished output")
     parser.add_argument("--max-usd", type=_max_usd, required=True,
                         help="ceiling of this run's spend in USD at list price; the run stops before passing it")
     parser.add_argument("--dry-run", action="store_true",
@@ -195,8 +207,24 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     run_argv = list(sys.argv[1:] if argv is None else argv)
     elicitor = args.elicitor_model
-    OUT = args.out or (DEFAULT_OUT if elicitor is None else _elicitor_out(args.prompt_version, elicitor))
+    OUT = args.out or (DEFAULT_OUT if elicitor is None else _elicitor_out(args.benchmark, args.prompt_version,
+                                                                         elicitor))
     CKPT = OUT.with_suffix(".checkpoint.jsonl")
+    if elicitor is not None:
+        # B193 fix round 1: one call at a time (the cache premise and the client's
+        # ceiling, F1), and an output that can never be another run's facts (F2)
+        if args.max_in_flight > 1:
+            print("refusing to elicit: --elicitor-model runs one call at a time; pass --max-in-flight 1; "
+                  "no model call made")
+            return 2
+        if elicitor not in OUT.name:
+            print(f"refusing to elicit: the output {OUT.name} does not name the elicitor model {elicitor!r}; "
+                  "no model call made")
+            return 2
+        if OUT.exists() and not CKPT.exists():
+            print(f"refusing to elicit: {OUT.name} exists and has no checkpoint beside it (a finished run); move it "
+                  "away to elicit again; no model call made")
+            return 2
 
     items = [
         i
@@ -297,7 +325,8 @@ def main(argv: list[str] | None = None) -> int:
         except ModelConfigError as exc:
             print(f"refusing to elicit: {exc}; no model call made")
             return 2
-        generator = AnthropicGenerator(declared, api_key, price, retry_policy=TERMINAL_POLICY)
+        # F1: the client checks the ceiling before every request it sends
+        generator = AnthropicGenerator(declared, api_key, price, retry_policy=TERMINAL_POLICY, max_usd=args.max_usd)
     print(f"calls in flight: at most {args.max_in_flight} (--max-in-flight)", flush=True)
 
     def spent() -> float:
@@ -339,7 +368,8 @@ def main(argv: list[str] | None = None) -> int:
                 "features": None,
                 "quotes": {},
                 "dropped": [],
-                "notes": [str(exc)],
+                # F6: attempt 1's note, when attempt 2 stopped, beside the stop's
+                "notes": [*getattr(exc, "__notes__", []), str(exc)],
                 "prompt": prompt,
                 "stop": exc.as_record(),
                 "provenance": "llm_elicited",
@@ -421,6 +451,7 @@ def main(argv: list[str] | None = None) -> int:
         payload["comparison_set"] = (f"Elicited by {elicitor} for comparison beside the facts of record "
                                      "(card B193); not the facts of record.")
         payload["stops_by_item"] = {k: done[k]["stop"] for k in order if done[k].get("stop")}
+        payload["notes_by_item"] = {k: done[k]["notes"] for k in order}
     tmp = OUT.with_suffix(".writing.json")
     tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
     tmp.replace(OUT)

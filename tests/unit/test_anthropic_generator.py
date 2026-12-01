@@ -11,7 +11,7 @@ import json
 
 import pytest
 from tests.fixtures.model_parameters import declared, write_table
-from tests.unit.anthropic_mock_sdk import install, message
+from tests.unit.anthropic_mock_sdk import FailsMidStream, install, message
 
 from tere4ai.extract_norms.model_clients import (
     SERVICE_POLICY,
@@ -19,6 +19,7 @@ from tere4ai.extract_norms.model_clients import (
     AnthropicGenerator,
     AnthropicJudge,
     ReplyNotUsable,
+    strip_json_fence,
 )
 from tere4ai.judge.config import (
     ConfigurationError,
@@ -30,15 +31,15 @@ from tere4ai.judge.config import (
     load_model_prices,
     missing_cache_prices,
 )
-from tere4ai.rejudge.cost import usage_cost
+from tere4ai.rejudge.cost import CostStop, usage_cost
 
 PRICE = {"input": 8.0, "output": 40.0, "cache_write_5m": 10.0, "cache_read": 0.2}
 ROW = declared("claude-x", "anthropic", temperature="N/A", effort="high")
 
 
-def _client(monkeypatch, replies, row=ROW, price=PRICE):
+def _client(monkeypatch, replies, row=ROW, price=PRICE, **kw):
     sdk = install(monkeypatch, replies)
-    client = AnthropicGenerator(row, "test-key", price)
+    client = AnthropicGenerator(row, "test-key", price, **kw)
     client._wait = staticmethod(lambda seconds: None)
     return client, sdk
 
@@ -69,7 +70,8 @@ def test_the_usage_records_the_cache_tokens_and_the_spend_prices_them(monkeypatc
     client, _ = _client(monkeypatch, [message(cache_write=1000), message(cache_read=1000)])
     client.complete("s", "u")
     client.complete("s", "u")
-    assert set(client.usage) == {*USAGE_KEYS, "cache_creation_input_tokens", "cache_read_input_tokens"}
+    assert set(client.usage) == {*USAGE_KEYS, "cache_creation_input_tokens", "cache_read_input_tokens",
+                                 "failed_attempts_with_usage", "unreported_attempts", "unreported_input_tokens"}
     assert client.usage["input_tokens"] == 100 and client.usage["output_tokens"] == 400
     assert client.usage["cache_creation_input_tokens"] == 1000 and client.usage["cache_read_input_tokens"] == 1000
     assert client.usage["reasoning_tokens"] == 300 and client.usage["requests_sent"] == 2
@@ -221,3 +223,114 @@ def test_the_api_key_is_refused_when_unset_and_never_named_by_value():
     with pytest.raises(ModelConfigError, match="ANTHROPIC_API_KEY"):
         anthropic_api_key({})
     assert anthropic_api_key({"ANTHROPIC_API_KEY": "k-test"}) == "k-test"
+
+
+# Fix round 1 of B193 task 1
+
+# F1: the ceiling is checked before every physical request. A request of 292 + 292
+# characters is ceil(584 / 2.92) = 200 input tokens; its worst case is those tokens at
+# the cache write price and max_tokens at the output price:
+# 200 * 10 + 32,000 * 40 = 1,282,000 per million, 1.282 USD.
+SYSTEM, USER = "s" * 292, "u" * 292
+
+
+def test_a_request_whose_worst_case_would_pass_the_ceiling_is_never_sent(monkeypatch):
+    client, sdk = _client(monkeypatch, [message()], max_usd=1.0)
+    with pytest.raises(CostStop, match="spent 0.0000 USD of 1.0000 USD"):
+        client.complete(SYSTEM, USER)
+    assert sdk.requests == [] and client.usage["requests_sent"] == 0
+
+
+def test_the_ceiling_counts_what_was_spent_before_each_request(monkeypatch):
+    # after one reply (50 * 8 + 200 * 40 = 8,400 per million, 0.0084 USD) the second
+    # request's worst case brings the total to 1.2904 USD, past 1.29
+    client, sdk = _client(monkeypatch, [message(), message()], max_usd=1.29)
+    client.complete(SYSTEM, USER)
+    with pytest.raises(CostStop, match="spent 0.0084 USD of 1.2900 USD"):
+        client.complete(SYSTEM, USER)
+    assert len(sdk.requests) == 1
+
+
+def test_a_retry_of_the_retry_policy_is_checked_against_the_ceiling_too(monkeypatch):
+    class Overloaded(Exception):
+        status_code = 529
+
+    # the failed attempt reported no usage, so it counts as its 200 input tokens at the
+    # cache write price (0.002 USD); the retry's worst case would then pass 1.283 USD
+    client, sdk = _client(monkeypatch, [Overloaded("busy"), message()], max_usd=1.283)
+    with pytest.raises(CostStop):
+        client.complete(SYSTEM, USER)
+    assert len(sdk.requests) == 1 and client.usage["unreported_attempts"] == 1
+
+
+def test_without_a_ceiling_the_client_sends_as_before(monkeypatch):
+    client, sdk = _client(monkeypatch, [message()])
+    client.complete(SYSTEM, USER)
+    assert len(sdk.requests) == 1
+
+
+# F3: the usage of a failed attempt is kept
+
+def test_usage_reported_before_a_stream_failed_is_added_once(monkeypatch):
+    class Dropped(Exception):
+        status_code = 500
+
+    partial = message(input_tokens=50, output_tokens=30, cache_write=1000, thinking_tokens=0)
+    client, _ = _client(monkeypatch, [FailsMidStream(partial, Dropped("stream lost")),
+                                      message(input_tokens=50, output_tokens=200, cache_read=1000)])
+    assert client.complete("s", "u") == '{"flags": {}}'
+    assert client.usage["input_tokens"] == 100 and client.usage["output_tokens"] == 230
+    assert client.usage["cache_creation_input_tokens"] == 1000 and client.usage["cache_read_input_tokens"] == 1000
+    assert client.usage["calls"] == 1 and client.usage["replies_with_usage"] == 1
+    assert client.usage["failed_attempts_with_usage"] == 1 and client.usage["unreported_attempts"] == 0
+    assert client.usage["requests_sent"] == 2
+
+
+def test_an_attempt_that_failed_with_no_usage_is_counted_at_the_cache_write_price(monkeypatch):
+    class Overloaded(Exception):
+        status_code = 529
+
+    client, _ = _client(monkeypatch, [Overloaded("busy"), message(input_tokens=0, output_tokens=0)])
+    client.complete(SYSTEM, USER)
+    assert client.usage["unreported_attempts"] == 1 and client.usage["unreported_input_tokens"] == 200
+    assert client.usage["input_tokens"] == 0
+    # 200 * 10 = 2,000 per million
+    assert usage_cost(client.usage, PRICE) == pytest.approx(0.002)
+
+
+def test_a_status_rejected_before_processing_is_not_counted_as_spend(monkeypatch):
+    """Spec F D-F32: the seven statuses are taken not to be billed; the attempt is
+    counted in requests_rejected_before_processing, not as unreported spend."""
+    class TooMany(Exception):
+        status_code = 429
+
+    client, _ = _client(monkeypatch, [TooMany("slow down"), message()])
+    client.complete(SYSTEM, USER)
+    assert client.usage["unreported_attempts"] == 0 and client.usage["requests_rejected_before_processing"] == 1
+
+
+def test_unreported_input_with_a_row_without_the_cache_write_price_is_a_configuration_error():
+    with pytest.raises(ConfigurationError, match="no cache_write_5m price"):
+        usage_cost({"unreported_input_tokens": 5}, {"input": 8.0, "output": 40.0})
+
+
+# F4: one surrounding markdown fence is taken off the reply
+
+@pytest.mark.parametrize(("reply", "expected"), [
+    ('```json\n{"a": 1}\n```', '{"a": 1}'),
+    ('  \n```json\n{"a": 1}\n```\n  ', '{"a": 1}'),
+    ('```\n{"a": 1}\n```', '{"a": 1}'),
+    ('```json\n{"a": 1}```', '{"a": 1}'),
+    ('{"a": 1}', '{"a": 1}'),
+    ('the facts:\n```json\n{"a": 1}\n```', 'the facts:\n```json\n{"a": 1}\n```'),
+    ('```json\n{"a": 1}\n```\nand\n```json\n{"b": 2}\n```',
+     '```json\n{"a": 1}\n```\nand\n```json\n{"b": 2}\n```'),
+    ('{"a": "```"}', '{"a": "```"}'),
+])
+def test_one_surrounding_fence_is_taken_off_and_anything_else_is_unchanged(reply, expected):
+    assert strip_json_fence(reply) == expected
+
+
+def test_a_fenced_reply_reaches_the_caller_without_its_fence(monkeypatch):
+    client, _ = _client(monkeypatch, [message('```json\n{"features": {}}\n```')])
+    assert json.loads(client.complete("s", "u")) == {"features": {}}

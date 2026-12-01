@@ -18,6 +18,7 @@ never logged or echoed.
 from __future__ import annotations
 
 import math
+import re
 import sys
 import threading
 import time
@@ -36,6 +37,7 @@ from tere4ai.judge.config import (
     ModelParameters,
     missing_cache_prices,
 )
+from tere4ai.rejudge.cost import TOKENS_PER_PRICE_UNIT, CostStop, usage_cost
 
 
 class ModelClient(Protocol):
@@ -395,7 +397,7 @@ class _SamplingRecord:
                          f"{failed_attempt} of {attempts} failed; next attempt in {math.ceil(pause)} s\n")
         sys.stderr.flush()
 
-    def _send(self, do_request, parameter_named):
+    def _send(self, do_request, parameter_named, before_attempt=None):
         """Send one request through do_request() under the client's retry
         policy. Every attempt the SDK sent counts one requests_sent. A 400
         naming a declared parameter (counted), or a refusal raised before
@@ -405,10 +407,15 @@ class _SamplingRecord:
         InferenceBackendUnavailable and the service policy raises the last error. A
         failure no retry fixes is InferenceBackendRefused under the terminal policy
         and the SDK's own error under the service policy. An interrupt, in a
-        request or in a pause, is raised at once."""
+        request or in a pause, is raised at once. before_attempt (B193), when
+        given, is called before every attempt, outside the retry handling, so
+        what it raises (AnthropicGenerator's ceiling) stops the request
+        unsent; no other client passes it."""
         policy = self._retry_policy
         retries_used = 0
         while True:
+            if before_attempt is not None:
+                before_attempt()
             try:
                 response = do_request()
             except Exception as exc:  # noqa: BLE001
@@ -605,6 +612,36 @@ class AnthropicJudge(_AnthropicRequests):
 # (refusal, max_tokens, model_context_window_exceeded, ...) is ReplyNotUsable.
 USABLE_STOP_REASONS = ("end_turn", "stop_sequence")
 CACHE_USAGE_KEYS = ("cache_creation_input_tokens", "cache_read_input_tokens")
+# B193 fix round 1 (F1, F3): characters per token of an anthropic model,
+# chars_per_token_anthropic of scripts/estimate_benchmark_cost.py (measured on
+# Opus 5, whose tokenizer Fable 5.2 shares), for the input of one request when
+# the backend reported none: the worst case the ceiling checks before a request
+# and the estimate of a failed attempt that reported no usage.
+CHARS_PER_TOKEN_ANTHROPIC = 2.92
+# F3: what AnthropicGenerator counts for an attempt that failed:
+# failed_attempts_with_usage, the attempts whose usage the stream had reported
+# before it failed (that usage is added to the token figures); and
+# unreported_attempts with unreported_input_tokens, the attempts that failed
+# with no usage reported, counted as their estimated input, which usage_cost
+# prices at the cache write price.
+FAILED_ATTEMPT_KEYS = ("failed_attempts_with_usage", "unreported_attempts", "unreported_input_tokens")
+# F4: one markdown fence around the whole reply (```json or ``` with nothing
+# else on its line, then the closing ```), with no fence inside it.
+_JSON_FENCE = re.compile(r"\A\s*```(?:json)?[ \t]*\n((?:(?!```).)*?)\n?[ \t]*```\s*\Z", re.DOTALL)
+
+
+def strip_json_fence(text: str) -> str:
+    """B193 fix round 1 (F4): the text inside one markdown fence that surrounds
+    the whole reply (prompt v12 shows its example reply inside a json fence, and
+    the anthropic row sends no JSON mode); any other text is returned unchanged,
+    a fence in the middle of the text or two fences included."""
+    match = _JSON_FENCE.match(text)
+    return match.group(1) if match else text
+
+
+def estimated_input_tokens(system: str, user: str) -> int:
+    """The input tokens of one request at CHARS_PER_TOKEN_ANTHROPIC, rounded up."""
+    return math.ceil((len(system) + len(user)) / CHARS_PER_TOKEN_ANTHROPIC)
 
 
 class ReplyNotUsable(Exception):
@@ -648,13 +685,23 @@ class AnthropicGenerator(_AnthropicRequests):
     ReplyNotUsable (plan R5); no fallbacks parameter is sent, so a refused
     request never goes to another model. .usage holds the counts of the
     other clients plus cache_creation_input_tokens and cache_read_input_tokens,
-    which Anthropic's input_tokens leaves out. The SDK's own retries are off
+    which Anthropic's input_tokens leaves out, and the counts of failed
+    attempts (FAILED_ATTEMPT_KEYS). The SDK's own retries are off
     (max_retries=0); the retry policy is the caller's (spec F D-F30). The API
     key is used to build the SDK client only.
+
+    max_usd (fix round 1, F1), when given, is a hard ceiling: before every
+    attempt, a retry and an elicitor's second attempt included, the client
+    raises CostStop, sending nothing, when the spend so far (usage_cost of its
+    usage, the failed attempts included) plus the worst case of that request
+    would pass it. The worst case is the request's input (estimated_input_tokens)
+    at the cache write price, as if it missed the cache, and max_tokens at the
+    output price. A reply wrapped in one markdown fence is returned without it
+    (strip_json_fence, F4).
     """
 
     def __init__(self, parameters: ModelParameters, api_key: str, price: dict, max_tokens: int = 32000,
-                 retry_policy: RetryPolicy = SERVICE_POLICY):
+                 retry_policy: RetryPolicy = SERVICE_POLICY, max_usd: float | None = None):
         if parameters.inference_backend != "anthropic":
             raise ConfigurationError(
                 f"configuration error: {parameters.model_id!r} is declared with inference backend "
@@ -668,10 +715,12 @@ class AnthropicGenerator(_AnthropicRequests):
         import anthropic  # imported lazily so offline tests need no SDK
 
         self.model = parameters.model_id
-        self.usage = {**_new_usage(), **{key: 0 for key in CACHE_USAGE_KEYS}}
+        self.usage = {**_new_usage(), **{key: 0 for key in (*CACHE_USAGE_KEYS, *FAILED_ATTEMPT_KEYS)}}
         self._declared = parameters
         self._retry_policy = retry_policy
         self._max_tokens = max_tokens
+        self._price = price
+        self._max_usd = max_usd
         self._client = anthropic.Anthropic(api_key=api_key, max_retries=0)
 
     def _request_kwargs(self, system: str, user: str) -> dict:
@@ -698,14 +747,59 @@ class AnthropicGenerator(_AnthropicRequests):
                 if isinstance(value, int):
                     self.usage[key] = self.usage.get(key, 0) + value
 
+    def _check_ceiling(self, input_tokens: int) -> None:
+        """F1: raise CostStop, before the attempt is sent, when the spend so far
+        plus the worst case of the request would pass max_usd."""
+        if self._max_usd is None:
+            return
+        with self._usage_lock:
+            usage = dict(self.usage)
+        spent = usage_cost(usage, self._price)
+        worst = (input_tokens * float(self._price["cache_write_5m"])
+                 + self._max_tokens * float(self._price["output"])) / TOKENS_PER_PRICE_UNIT
+        if spent + worst > self._max_usd:
+            raise CostStop(spent, self._max_usd)
+
+    def _count_failed_attempt(self, stream: object, exc: BaseException, input_tokens: int) -> None:
+        """F3: an attempt that failed after it was sent. The usage the stream had
+        reported is added once (the success path never runs for it); with none
+        reported, the attempt counts as its estimated input, unless the backend
+        answered with a status rejected before processing (spec F D-F32), which is
+        taken not to be billed."""
+        reported = None
+        if stream is not None:
+            try:
+                reported = getattr(stream.current_message_snapshot, "usage", None)
+            except Exception:  # noqa: BLE001  no event received yet: the SDK holds no snapshot
+                reported = None
+        figures = {key: getattr(reported, key, None)
+                   for key in ("input_tokens", "output_tokens", *CACHE_USAGE_KEYS)} if reported is not None else {}
+        figures = {key: value for key, value in figures.items() if isinstance(value, int)}
+        with self._usage_lock:
+            if figures:
+                for key, value in figures.items():
+                    self.usage[key] = self.usage.get(key, 0) + value
+                self.usage["failed_attempts_with_usage"] += 1
+            elif getattr(exc, "status_code", None) not in REJECTED_BEFORE_PROCESSING_STATUSES:
+                self.usage["unreported_attempts"] += 1
+                self.usage["unreported_input_tokens"] += input_tokens
+
     def complete(self, system: str, user: str) -> str:
         kwargs = self._request_kwargs(system, user)
+        input_tokens = estimated_input_tokens(system, user)
 
         def request():
-            with self._client.messages.stream(**kwargs) as stream:
-                return stream.get_final_message()
+            stream = None
+            try:
+                with self._client.messages.stream(**kwargs) as opened:
+                    stream = opened
+                    return opened.get_final_message()
+            except BaseException as exc:
+                self._count_failed_attempt(stream, exc, input_tokens)
+                raise
 
-        response = self._send(request, lambda exc: self._parameter_named(exc, kwargs))
+        response = self._send(request, lambda exc: self._parameter_named(exc, kwargs),
+                              before_attempt=lambda: self._check_ceiling(input_tokens))
         reported = getattr(response, "usage", None)
         self._count_reply(reported, "input_tokens", "output_tokens", ("output_tokens_details", "thinking_tokens"))
         self._count_cache(reported)
@@ -714,9 +808,9 @@ class AnthropicGenerator(_AnthropicRequests):
             details = getattr(response, "stop_details", None)
             raise ReplyNotUsable(self.model, stop_reason, getattr(details, "category", None),
                                  getattr(details, "explanation", None), self._max_tokens)
-        return "".join(
+        return strip_json_fence("".join(
             block.text for block in response.content if getattr(block, "type", "") == "text"
-        )
+        ))
 
 
 class FakeClient:

@@ -28,6 +28,14 @@ def message(text: str = '{"flags": {}}', stop_reason: str = "end_turn", *, input
     )
 
 
+class FailsMidStream:
+    """A scripted reply whose stream raises after the backend reported usage:
+    current_message_snapshot holds what the events received so far gave."""
+
+    def __init__(self, snapshot: SimpleNamespace, error: BaseException):
+        self.snapshot, self.error = snapshot, error
+
+
 class _Stream:
     def __init__(self, reply):
         self._reply = reply
@@ -38,7 +46,15 @@ class _Stream:
     def __exit__(self, *exc):
         return False
 
+    @property
+    def current_message_snapshot(self):
+        if isinstance(self._reply, FailsMidStream):
+            return self._reply.snapshot
+        return self._reply
+
     def get_final_message(self):
+        if isinstance(self._reply, FailsMidStream):
+            raise self._reply.error
         return self._reply
 
 

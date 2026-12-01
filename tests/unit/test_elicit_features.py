@@ -741,3 +741,36 @@ def test_a_later_occurrence_on_word_boundaries_is_found(dump):
     )
     got = result.quotes["flags.creditworthiness_evaluation"]
     assert got["start"] == description.index("the bank") + len("the ")
+
+
+
+class _Stopped(Exception):
+    pass
+
+
+class _ReplyThenStop:
+    """Attempt 1 is not JSON; attempt 2 raises, as a refusal does (B193 fix round 1, F6)."""
+
+    model = "stub"
+
+    def __init__(self, first_fails: bool):
+        self.calls = 0
+        self.first_fails = first_fails
+
+    def complete(self, system, user):
+        self.calls += 1
+        if self.first_fails and self.calls == 1:
+            return "not json"
+        raise _Stopped("refused")
+
+
+def test_an_error_on_attempt_2_carries_the_note_of_attempt_1():
+    with pytest.raises(_Stopped) as raised:
+        elicit(DESC, _ReplyThenStop(True), dump={}, snapshots_dir=SNAPSHOTS_DIR, prompt_version="v5")
+    assert raised.value.__notes__ == ["attempt 1: generator output was not valid JSON"]
+
+
+def test_an_error_on_attempt_1_carries_no_note():
+    with pytest.raises(_Stopped) as raised:
+        elicit(DESC, _ReplyThenStop(False), dump={}, snapshots_dir=SNAPSHOTS_DIR, prompt_version="v5")
+    assert not hasattr(raised.value, "__notes__")
