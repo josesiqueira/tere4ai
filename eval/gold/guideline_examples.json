@@ -1013,7 +1013,7 @@
       "fact": "facial_image_scraping",
       "expected": false,
       "condition": null,
-      "note": null
+      "note": "Point (e) of Article 5(1) prohibits untargeted scraping; the guidelines state here that a search for one given face is targeted scraping, which is outside it."
     },
     {
       "guideline": "ADD-148",
