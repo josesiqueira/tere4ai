@@ -3561,16 +3561,24 @@ decision on how the prompt changes and claims no literature grounding.
   so a chatbot or an assistant leaves subliminal_or_manipulative and
   exploits_vulnerabilities out unless the text settles them (ADD-148,
   p. 12, paragraph 40: a general-purpose AI system used as a chatbot may
-  deploy manipulative and deceptive techniques; ruling R1); no
-  exculpating or qualifying fact is answered from the scope alone, and
-  the passages that taught the model to leave every fact out are
-  rewritten. (2) "2. a": a tool that takes one input through a form, a
-  selection or an upload and returns one result does not interact in the
-  sense of Article 50(1) unless the description shows a conversational
-  exchange; this is the prompt's reading of "a genuine conversational or
-  responsive character" (ADD-171, point (30)(ii)), with ADD-171's
-  answer for recommender systems and single-turn route-planning tools
-  (the list after point (31)). (3) "3. yes": the Article 5 facts follow
+  deploy manipulative and deceptive techniques; ruling R1); the seven
+  exculpating or qualifying facts of Article 5, named in rule 2, are
+  never answered false only because the stated scope excludes their
+  practice (left out when the practice is answered false from the
+  scope) and are answered true or false from what the text states, as
+  each one's line says; and the passages that taught the model to leave
+  every fact out are rewritten, a condition of a listed use and the
+  safety facts' omit sentence yielding to rule 2. (2) "2. a": a tool
+  that takes one input through a form, a selection or an upload and
+  returns one result does not interact in the sense of Article 50(1)
+  unless the description shows a conversational exchange, while a
+  question or request typed or spoken in the person's own words and
+  answered by the system is a prompt and a reply, true even when it
+  happens once, the guidelines' cases listed under False excepted; this
+  is the prompt's reading of "a genuine conversational or responsive
+  character" (ADD-171, point (30)(ii)), with ADD-171's answer for
+  recommender systems and single-turn route-planning tools (the list
+  after point (31)). (3) "3. yes": the Article 5 facts follow
   ADD-148's reading of their scope: access control is not remote
   identification; retrospective use, online spaces and places open only
   to certain persons are not real-time use in a publicly accessible
@@ -3614,7 +3622,7 @@ decision on how the prompt changes and claims no literature grounding.
   example and fact (224 records: 181 of ADD-148, 43 of ADD-171), each with
   the printed page, the paragraph or point, the example's words, the
   fact, the expected answer, and a condition where the outcome depends on
-  a qualifier (15 records, kept and not part of an unconditional check)
+  a qualifier (18 records, kept and not part of an unconditional check)
   or a note where the qualifier only explains. No script that calls a
   model reads the file in this decision.
   What does not change. The schema, its facts and their descriptions, and
@@ -3623,7 +3631,7 @@ decision on how the prompt changes and claims no literature grounding.
   facts elicited with v11 or earlier are refused by scripts/run_ablations.py
   in a run that names them, until a new elicitation with v12, a paid run
   that needs the owner's word. Prompt v12 has not been run with a model.
-  The template is 46,157 characters (v11: 28,593).
+  The template is 47,521 characters (v11: 28,593).
   Defense: a fact whose prompt line says when it is true but not when it
   is false or left out is answered by the model's own reading, and three
   passages of v11 told the model to leave out facts rule 2 allowed it to

@@ -127,11 +127,33 @@ def test_v12_names_every_schema_flag_and_only_those():
     assert named == set(SCHEMA_FLAGS)
 
 
-def test_v12_names_every_schema_flag_in_its_prose_too():
-    # Every flag is named by its own name in the prompt's text outside the
-    # list at the top, so each has words stating when it is answered.
-    body = V12[V12.index("Rules, all binding:"):]
-    assert [name for name in SCHEMA_FLAGS if not re.search(rf"(?<![a-z_.]){name}(?![a-z_])", body)] == []
+# Fix round 1 (Codex P3): the flags the prompt's prose, before "## Output",
+# never names by its own name. Each is a listed use of Annex III named only on
+# its "- Facts:" line under the heading of its point, so its cases come from
+# its provision (true), rule 2's "each listed use under the headings Annex III
+# point 1 to point 8" (false from the scope), the paragraph on a condition its
+# provision names, and rule 2's last sentence (omit). The list is exact: a
+# flag that loses its prose, or gains it, fails the test.
+LISTED_USES_NAMED_ONLY_ON_THEIR_FACTS_LINE = [
+    "annex_iii_3a_admission", "annex_iii_3b_learning_outcomes", "annex_iii_3c_education_level",
+    "annex_iii_3d_test_monitoring", "annex_iii_4a_recruitment", "annex_iii_4b_work_relationships",
+    "annex_iii_5a_public_benefits", "annex_iii_5d_emergency_calls", "annex_iii_6a_victim_risk",
+    "annex_iii_6b_polygraphs", "annex_iii_6c_evidence_reliability", "annex_iii_6d_offending_risk",
+    "annex_iii_6e_profiling", "annex_iii_7a_polygraphs", "annex_iii_7b_entry_risk",
+    "annex_iii_7c_applications", "annex_iii_7d_identification", "annex_iii_8a_judicial",
+    "annex_iii_8b_elections",
+]
+
+
+def test_v12_names_every_schema_flag_in_its_prose_but_the_listed_uses_of_their_facts_lines():
+    # The prose runs from the rules to "## Output", so the keys of the
+    # closing example's reply do not count; "flags.<name>" on a "- Facts:"
+    # line does not count either.
+    body = V12[V12.index("Rules, all binding:"):V12.index("## Output")]
+    unnamed = [name for name in SCHEMA_FLAGS if not re.search(rf"(?<![a-z_.]){name}(?![a-z_])", body)]
+    assert unnamed == LISTED_USES_NAMED_ONLY_ON_THEIR_FACTS_LINE
+    assert set(unnamed) <= set(LISTED_USES)
+    assert "each listed use under the headings Annex III point 1 to point 8" in _flat(body)
 
 
 def test_v12_has_no_em_or_en_dash():
@@ -245,16 +267,20 @@ SENTENCES = {
     "rule 2: the chatbot caution": (
         "a chatbot or an assistant may deploy manipulative techniques, so subliminal_or_manipulative and "
         "exploits_vulnerabilities stay out unless the text settles them."),
-    "rule 2: never a qualifying fact": "Never answer an exculpating or qualifying fact from the scope alone.",
+    "rule 2: never a qualifying fact": (
+        "are never answered false only because the stated scope excludes their practice: when the practice is "
+        "answered false from the scope, they are left out. Each is answered true or false from what the text "
+        "states, as its own line says, and omitted when the text states neither."),
     "edit B": "a stated scope that plainly excludes the provision decides against it (rule 2).",
     # The form tool (reader 2 edit G, Jose's "2. a").
     "Article 50(1): the form tool": (
-        "This prompt reads \"a genuine conversational or responsive character\" so that a tool that takes one "
+        "This text reads \"a genuine conversational or responsive character\" so that a tool that takes one "
         "input through a form, a selection or an upload and returns one result does not interact unless the "
         "description shows such an exchange: answer it false, as the guidelines answer recommender systems and "
         "single-turn route-planning tools."),
     "Article 50(1): edit H": (
-        "or who only enters or selects one input and receives one result, the fact is false."),
+        "or who only enters or selects one input through a form, a selection or an upload and receives one "
+        "result, the fact is false."),
     # The Article 5 edits (reader 1 edits C to Q, Jose's "3. yes").
     "edit C": "nor is one that identifies only persons who step up to a sensor to gain access to a service",
     "edit D": (
@@ -268,8 +294,9 @@ SENTENCES = {
     "edit J": "Customers, callers, shoppers, guests and commuters are outside (false)",
     "edit K": "safety means protecting life and health: false for monitoring wellbeing",
     "edit L": (
-        "Set each exculpating or qualifying fact from what the text states, true or false, as its line below "
-        "says, and omit it when the text states neither; never answer one from the stated scope alone (rule 2)."),
+        "Set each exculpating or qualifying fact rule 2 names true or false from what the text states, as its "
+        "own line says, and omit it when the text states neither; never answer one false only because the "
+        "stated scope excludes its practice (rule 2)."),
     "edit M: the technique": "subliminal_or_manipulative: true when the text describes stimuli the person cannot perceive",
     "edit M: the harm": "Omit it when the text names only the commercial aim (a purchase, a subscription, engagement).",
     "edit M: the vulnerability": "exploits_vulnerabilities: true only for a vulnerability due to age",
@@ -319,6 +346,40 @@ def test_profiling_has_one_false_case_and_it_is_scoped_by_the_article_6_facts():
     assert "\". False when the system evaluates no person" not in flat
 
 
+# Fix round 1: the sentences that settle the cases two passages answered
+# differently (review findings I1 to I4, Codex P2).
+
+def _rule_2() -> str:
+    return _flat(V12[V12.index("2. A flag may be false ONLY"):V12.index("3. Never invent")])
+
+
+def test_rule_2_names_the_seven_exculpating_or_qualifying_facts():
+    rule = _rule_2()
+    assert [name for name in QUALIFYING if name not in rule] == []
+    assert SENTENCES["rule 2: never a qualifying fact"] in rule
+    assert "as its line below says" not in _flat(V12)
+
+
+def test_a_condition_of_a_listed_use_yields_to_rule_2():
+    assert ("and, unless rule 2 answers it false from the stated scope, is left out where the description does "
+            "not say whether the condition is met.") in _flat(V12)
+
+
+def test_the_safety_facts_yield_to_rule_2():
+    assert ("does not say what the system does for safety, leave both out, unless rule 2 answers them false "
+            "from the stated scope.") in _flat(V12)
+
+
+def test_a_question_in_the_persons_own_words_is_a_prompt_and_a_reply():
+    flat = _flat(V12)
+    assert ("a question or request typed or spoken in the person's own words and answered by the system is a "
+            "prompt and a reply, and the fact is true, even when the exchange happens once, unless the system is "
+            "one of the guidelines' cases listed under False below.") in flat
+    assert ("Tip, lookup, calculation, schedule, reminder and suggestion tools that take what the user selects "
+            "or enters through a form, a selection or an upload are of this kind.") in flat
+    assert "This prompt reads" not in flat
+
+
 def test_old_contradicting_sentences_are_gone():
     flat = _flat(V12)
     assert "When in doubt, OMIT the flag entirely." not in flat.replace(
@@ -326,6 +387,9 @@ def test_old_contradicting_sentences_are_gone():
     assert "Set the exculpating facts ONLY on clear textual support" not in flat
     assert "(do not set it for those)" not in flat
     assert "A person gives the system input (text, voice, an action)" not in flat
+    assert "Never answer an exculpating or qualifying fact from the scope alone." not in flat
+    assert "an offence Annex II does not list" not in flat
+    assert "usually the sentence that states the system's scope" not in flat
 
 
 # The closing example ---------------------------------------------------------------
@@ -354,22 +418,31 @@ def test_the_example_lead_lists_what_the_reply_answers_false_and_leaves_out():
     lead, _description, reply = _example()
     flags = reply["features"]["flags"]
     false = {name for name, value in flags.items() if value is False}
-    other_50 = {"biometric_categorisation_system", "generates_deep_fake", "generates_public_interest_text"}
+    other_50 = {"medical_or_safety_component", "biometric_categorisation_system", "generates_deep_fake",
+                "generates_public_interest_text"}
     excluded = (set(PRACTICES) - {"subliminal_or_manipulative", "exploits_vulnerabilities"}) | set(LISTED_USES) | {
         "annex_i_covered_product"}
     assert false == excluded | other_50 | {"generates_synthetic_content"}
     assert {name for name, value in flags.items() if value is True} == {"interacts_with_natural_persons"}
     left_out = set(SCHEMA_FLAGS) - set(flags)
-    assert left_out == ({"subliminal_or_manipulative", "exploits_vulnerabilities", "medical_or_safety_component"}
+    assert left_out == ({"subliminal_or_manipulative", "exploits_vulnerabilities"}
                         | set(QUALIFYING) | (set(ARTICLE_6_FACTS) - {"annex_i_covered_product"}))
-    assert set(reply["features"]) == {"purposes", "flags"}
-    for words in ("every Annex III listed use", "a product Annex I covers", "biometric_categorisation_system",
-                  "generates_deep_fake", "generates_public_interest_text", "It keeps purposes and leaves out the "
-                  "other fields, domain included", "every exculpating or qualifying fact of Article 5 "
-                  "(causes_significant_harm among them), medical_or_safety_component and the Article 6 facts other "
-                  "than annex_i_covered_product", "interacts_with_natural_persons true",
+    # Fix round 1: affected_persons is given; the other fields are named as left out.
+    assert set(reply["features"]) == {"purposes", "affected_persons", "flags"}
+    for words in ("every Annex III listed use", "a product Annex I covers",
+                  "answers medical_or_safety_component, biometric_categorisation_system, generates_deep_fake and "
+                  "generates_public_interest_text false with words of the description",
+                  "It gives purposes and affected_persons and leaves out domain, autonomy, deployer_kind, deployer",
+                  "every exculpating or qualifying fact of Article 5 (causes_significant_harm among them) and the "
+                  "Article 6 facts other than annex_i_covered_product", "interacts_with_natural_persons true",
                   "generates_synthetic_content false"):
         assert words in lead, words
+
+
+def test_the_example_description_says_the_answers_are_reproduced_word_for_word():
+    _lead, description, reply = _example()
+    assert "with the bank's published answers, word for word." in description
+    assert reply["quotes"]["flags.generates_synthetic_content"] == "with the bank's published answers, word for word"
 
 
 def test_the_example_passes_the_servers_cleaning_and_quote_check_with_nothing_dropped(dump):
@@ -445,7 +518,13 @@ def test_the_examples_file_holds_both_guidelines_and_marks_the_conditional_recor
     records = _examples()["records"]
     assert {r["guideline"] for r in records} == {"ADD-148", "ADD-171"}
     conditional = [r for r in records if r["condition"] is not None]
-    assert conditional and len(conditional) < len(records)
+    assert len(conditional) == 18 and len(records) == 224
+    # Fix round 1: no note cites a line of a prompt file.
+    assert [r for r in records if r["note"] and "v11 line" in r["note"]] == []
+    # The AI system element is not a fact of the schema, so the record on
+    # rule-based responders is kept with its qualifier as its condition.
+    non_ai = [r for r in records if r["example"].startswith("\"simple non-AI automated response mechanisms")]
+    assert len(non_ai) == 1 and non_ai[0]["condition"] and non_ai[0]["note"] is None
     # "true only with that danger": kept, marked, outside an unconditional check.
     danger = [r for r in records if r["fact"] == "emotion_recognition_medical_or_safety"
               and r["condition"] == "only with that danger"]

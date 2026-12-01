@@ -1202,8 +1202,8 @@
       "example": "\"An AI-based application using emotion recognition for learning a language online outside an education institution is not prohibited\"",
       "fact": "emotion_recognition_workplace_or_education",
       "expected": false,
-      "condition": null,
-      "note": "true when an institution requires it"
+      "condition": "true when an institution requires it",
+      "note": null
     },
     {
       "guideline": "ADD-148",
@@ -1222,8 +1222,8 @@
       "example": "\"An education institution using AI-based eye tracking software when examining students online\"",
       "fact": "emotion_recognition_workplace_or_education",
       "expected": false,
-      "condition": null,
-      "note": "true if it also detects emotions"
+      "condition": "true if it also detects emotions",
+      "note": null
     },
     {
       "guideline": "ADD-148",
@@ -1962,8 +1962,8 @@
       "example": "\"simple non-AI automated response mechanisms (e.g., traditional out-of-office emails, rule-based quick message answers)\"",
       "fact": "interacts_with_natural_persons",
       "expected": false,
-      "condition": null,
-      "note": "outside 50(1) because they are not AI systems; the schema has no fact for the AI system element"
+      "condition": "outside 50(1) because they are not AI systems; the schema has no fact for the AI system element",
+      "note": null
     },
     {
       "guideline": "ADD-171",
@@ -1973,7 +1973,7 @@
       "fact": "interacts_with_natural_persons",
       "expected": true,
       "condition": null,
-      "note": "the exception applies; the fact stays, v11 lines 381 to 388"
+      "note": "the exception applies; the fact stays, as the opening paragraph of the prompt's section on the Article 50 transparency facts answers it whatever exception of the paragraph applies"
     },
     {
       "guideline": "ADD-171",
@@ -2113,7 +2113,7 @@
       "fact": "generates_synthetic_content",
       "expected": true,
       "condition": null,
-      "note": "exception applies; the fact stays, v11 line 388"
+      "note": "exception applies; the fact stays, as the opening paragraph of the prompt's section on the Article 50 transparency facts answers it whatever exception of the paragraph applies (assistive editing)"
     },
     {
       "guideline": "ADD-171",
@@ -2183,7 +2183,7 @@
       "fact": "generates_deep_fake",
       "expected": true,
       "condition": null,
-      "note": "attenuated duty, v11 lines 463 to 465"
+      "note": "attenuated duty, as the prompt's line on generates_deep_fake says of an evidently artistic work"
     },
     {
       "guideline": "ADD-171",
@@ -2203,7 +2203,7 @@
       "fact": "generates_deep_fake",
       "expected": false,
       "condition": null,
-      "note": "v11 lines 462 to 463"
+      "note": "a use authorised by law, false as the prompt's line on generates_deep_fake says"
     },
     {
       "guideline": "ADD-171",
@@ -2233,7 +2233,7 @@
       "fact": "generates_public_interest_text",
       "expected": false,
       "condition": null,
-      "note": "v11 lines 471 to 475"
+      "note": "under human review with editorial responsibility, false as the prompt's line on generates_public_interest_text says"
     },
     {
       "guideline": "ADD-171",
