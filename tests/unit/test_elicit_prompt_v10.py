@@ -17,7 +17,8 @@ FakeClient replies, no model and no network.
 
 B187 Task 1 (DEC-34): v11 is the prompt of record; v10 is kept byte for byte
 as the prompt of B185's record, its sha256 held in test_elicit_prompt_v11.py,
-and the tests below that run the elicitor name v10.
+and the tests below that run the elicitor name v10. B191 Task 1 (DEC-35):
+v12 is the prompt of record.
 
 @implements: DEC-33
 """
@@ -169,17 +170,19 @@ def _docstring(name: str) -> str:
 V10_SHA256 = "51093c53d7a5766b3b872f02c9667f7ecc6dac7134e699aa12de13e753e79836"
 
 
-def test_v10_is_kept_and_v11_is_the_prompt_of_record():
+def test_v10_is_kept_and_v12_is_the_prompt_of_record():
     assert V10, "prompts/elicit_features/v10.md is missing"
     assert hashlib.sha256(V10_PATH.read_bytes()).hexdigest() == V10_SHA256
-    assert DEFAULT_PROMPT_VERSION == "v11"
+    # B191 Task 1: v12 is the prompt of record (DEC-35).
+    assert DEFAULT_PROMPT_VERSION == "v12"
 
 
 def test_v10_renders_over_the_build_with_every_provision_resolved(dump):
     system, record = render_prompt(dump, SNAPSHOTS_DIR, "v10")
     assert record["version"] == "v10" and "{{provision:" not in system
-    # B187 Task 1: the default renders v11, the prompt of record.
-    assert render_prompt(dump, SNAPSHOTS_DIR)[1]["version"] == "v11"
+    # B187 Task 1: the default renders v11, the prompt of record; B191 Task 1:
+    # v12 (DEC-35).
+    assert render_prompt(dump, SNAPSHOTS_DIR)[1]["version"] == "v12"
 
 
 def test_v10_renders_no_deleted_provision_and_only_the_tables_nodes(dump):

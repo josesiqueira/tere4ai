@@ -28,7 +28,8 @@ SNAPSHOTS_DIR = ROOT / "data" / "snapshots"
 # B184: to v9 (DEC-32).
 # B185: to v10 (DEC-33).
 # B187: to v11 (DEC-34).
-V11_PATH = ROOT / "prompts" / "elicit_features" / "v11.md"
+# B191: to v12 (DEC-35).
+V12_PATH = ROOT / "prompts" / "elicit_features" / "v12.md"
 
 SPAM = "A spam filter for a small company's inboxes. It quarantines mail retrievably."
 QUOTE = "A spam filter for a small company's inboxes."
@@ -90,7 +91,7 @@ def _assert_quoted_answer(env: dict, build_id: str) -> None:
         {"path": "flags.biometric_categorisation", "reason": "quote not in the description"}
     ]
     assert "biometric_categorisation" not in answer["features"]["flags"]
-    assert answer["prompt"]["version"] == "v11"
+    assert answer["prompt"]["version"] == "v12"
     assert re.fullmatch(r"[0-9a-f]{64}", answer["prompt"]["template_sha256"])
     assert answer["prompt"]["graph_version"] == build_id
     # Other flag names start with this one, so match the whole name.
@@ -161,7 +162,7 @@ def test_elicit_envelope_degrades_when_elicitation_fails(dump):
 
 def test_elicit_envelope_names_an_unresolved_definition(dump):
     broken = copy.deepcopy(dump)
-    first = PLACEHOLDER_RE.findall(V11_PATH.read_text(encoding="utf-8"))[0]
+    first = PLACEHOLDER_RE.findall(V12_PATH.read_text(encoding="utf-8"))[0]
     broken["nodes"] = [n for n in broken["nodes"] if n.get("id") != first]
     gen = FakeGenerator(_reply_with_a_dropped_flag())
     env = elicit_envelope(SPAM, gen, dump=broken, snapshots_dir=SNAPSHOTS_DIR)

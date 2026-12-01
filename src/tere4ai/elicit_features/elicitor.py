@@ -5,7 +5,8 @@
 @implements: DEC-32
 @implements: DEC-33
 @implements: DEC-34
-@grounded_by: REF-17, REF-16, ADD-171
+@implements: DEC-35
+@grounded_by: REF-17, REF-16, ADD-171, ADD-148
 
 The trust split of USER.md holds: the LLM extracts FACTS from the given
 text, the rule ladder decides. The elicitor never outputs a risk category.
@@ -87,7 +88,15 @@ PROMPT_NAME = "elicit_features"
 # interacts_with_natural_persons and generates_synthetic_content, and its
 # closing example also answers generates_synthetic_content; v10 stays as the
 # prompt of B185's record.
-DEFAULT_PROMPT_VERSION = "v11"
+# B191 (DEC-35, ADD-148, ADD-171): v12 is v11 checked fact by fact: each
+# flag states when it is true, false or left out; rule 2 answers the Article
+# 5 practices, the Annex III listed uses and annex_i_covered_product false
+# where the stated scope plainly excludes them; a tool that takes one input
+# and returns one result does not interact (Article 50(1)); the Article 5
+# facts follow the Commission's guidelines on prohibited AI practices. After
+# v12 the prompt changes only for a defect against the table of facts
+# (DEC-35); v11 stays as the prompt of B187's record.
+DEFAULT_PROMPT_VERSION = "v12"
 MIN_QUOTE_WORDS = 3
 # B184 fix round 1: the note for a field or flag outside the schema.
 OUTSIDE_SCHEMA_NOTE = "{path} was proposed but is not a fact of the schema; it was not kept"

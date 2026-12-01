@@ -42,7 +42,7 @@ def test_the_old_key_is_refused_by_the_schema():
     assert not validator.is_valid({**described, OLD: "private_company"})
 
 
-def test_v8_is_v7_with_the_fact_renamed_and_v11_is_the_default():
+def test_v8_is_v7_with_the_fact_renamed_and_v12_is_the_default():
     v7 = (PROMPTS / "v7.md").read_text(encoding="utf-8")
     v8 = (PROMPTS / "v8.md").read_text(encoding="utf-8")
     assert v7.count(OLD) == 2
@@ -50,7 +50,8 @@ def test_v8_is_v7_with_the_fact_renamed_and_v11_is_the_default():
     # B184: v9 is the default; v8 stays as the prompt of tag v2.0.0-beta.1.
     # B185: v10 is the default; v9 stays as the prompt of B184's record.
     # B187: v11 is the default; v10 stays as the prompt of B185's record.
-    assert DEFAULT_PROMPT_VERSION == "v11"
+    # B191: v12 is the default; v11 stays as the prompt of B187's record.
+    assert DEFAULT_PROMPT_VERSION == "v12"
 
 
 def test_no_live_file_names_the_old_key():

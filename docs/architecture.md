@@ -722,6 +722,9 @@ Amended 2026-12-01 (B187, DEC-34): DEC-33 is of the second kind (it is
 labelled "Engineering decision" and needs no literature grounding), and
 DEC-34 of the first (it carries grounded_by ADD-171, an OFF source, and is
 not labelled an engineering decision).
+Amended 2026-12-01 (B191, DEC-35): DEC-35 is of the first kind (it carries
+grounded_by ADD-148 and ADD-171, OFF sources); its freeze rule is the owner's
+decision on how the prompt changes and claims no literature grounding.
 
 - DEC-01: Layer 1 parsed deterministically, no LLM. Engineering MUST (determinism,
   reproducibility, no-silent-degradation, Section 13); corroborated by REF-27, REF-08.
@@ -1625,6 +1628,8 @@ not labelled an engineering decision).
   elicit_features v10 since DEC-33; v9 stays the prompt of B184's record.
   Amended 2026-12-01 (B187, DEC-34): the prompt of record is
   elicit_features v11 since DEC-34; v10 stays the prompt of B185's record.
+  Amended 2026-12-01 (B191, DEC-35): the prompt of record is
+  elicit_features v12 since DEC-35; v11 stays the prompt of B187's record.
 
 - DEC-24: the HTTP facade can run the generator of /api/backlog and
   /api/evidence without the judge and judge the kept answer on a later
@@ -2854,6 +2859,10 @@ not labelled an engineering decision).
   v11 since DEC-34, v10 stays the prompt of B185's record, and the facts
   elicited with v10 are refused by a run that names them until they are
   elicited again with v11.
+  Amended 2026-12-01 (B191, DEC-35): the prompt of record is
+  elicit_features v12 since DEC-35, v11 stays the prompt of B187's record,
+  and facts elicited with v11 or earlier are refused by a run that names
+  them until they are elicited again with v12.
 - DEC-33: the classifier's domain is a closed list of the eight areas of
   Annex III and none_of_these_areas, and a listed use decides: the domain
   is read only when no listed use of any point is true, a level that rests
@@ -3023,6 +3032,8 @@ not labelled an engineering decision).
   v11, v10 with one passage on how the Commission's guidelines on Article
   50 read two facts and one more flag in its closing example; v10 stays
   the prompt of B185's record.
+  Amended 2026-12-01 (B191, DEC-35): the elicitation prompt of record is
+  v12, v11 checked fact by fact; v11 stays the prompt of B187's record.
   Considered and not taken: positional identifiers or the headings as
   values; reading unknown listed uses as no on the value
   none_of_these_areas, a confident low answer on a value no person may
@@ -3187,6 +3198,9 @@ not labelled an engineering decision).
   Amended 2026-12-01 (B187, DEC-34): elicit_features v11 is the default
   and the prompt of record; v10 stays the prompt of B185's record, pinned
   by its sha256 in tests/unit/test_elicit_prompt_v11.py.
+  Amended 2026-12-01 (B191, DEC-35): elicit_features v12 is the default
+  and the prompt of record; v11 stays the prompt of B187's record, pinned
+  by its sha256 in tests/unit/test_elicit_prompt_v12.py.
   Measured by the reviewers of tasks 2, 4, 5, 6 and 7, on generated inputs
   paired against the commit before each task (the card's execution log in
   the private research repository holds each count): no level changed in
@@ -3500,6 +3514,136 @@ not labelled an engineering decision).
   of interacts_with_natural_persons keeps "the capability of" and
   "genuine". Ruling R2 (the document cited by the number and date its
   first page prints) stands on the owner's "ok" of the same day.
+  Amended 2026-12-01 (B191, DEC-35): the words above that make v11 the
+  default and the prompt of record are of their day; elicit_features v12
+  is the default and the prompt of record since DEC-35, and v11 stays the
+  prompt of B187's record, pinned by its sha256. The reading of the two
+  facts stated here stands in v12; v12 replaces the sentence "A person
+  gives the system input (text, voice, an action) and the system responds
+  to that person with output that fits the input" with the reading of
+  "a genuine conversational or responsive character" that DEC-35 states.
+
+- DEC-35: the elicitation prompt is checked fact by fact and then frozen:
+  elicit_features v12, the default and the prompt of record, states for
+  every flag of the schema when it is true, when it is false and when it
+  is left out, with three readings the owner settled, and after v12 the
+  prompt changes only for a defect against the table of facts (added
+  2026-12-01; thesis task B191, the plan
+  sdd/2026-12-01-B191-prompt-v12-fact-by-fact/plan.md, its two reader files
+  and its rulings R1 to R6 in the private research repository; the owner's
+  words, 2026-12-01, to the three questions of card B190: "1. a", "2. a",
+  "3. yes", and to this card's proposal, the fact-by-fact check, the
+  freeze rule and the guidelines' own examples as tests: "i agree with
+  your reasoning, it makes sense, and lets do as you wish"). grounded_by
+  ADD-148 (OFF): Commission Guidelines on prohibited artificial
+  intelligence practices established by Regulation (EU) 2024/1689,
+  C(2025) 5052 final, 29 July 2025, non-binding by their own paragraph 5;
+  ADD-171 (OFF): the Commission's guidelines on Article 50, C(2026) 7702
+  final, non-binding by their own point 5 (DEC-34).
+  The table of facts. Two readers went through v11 fact by fact, one for
+  the general rules and Article 5 (22 flags and the domain), one for
+  Annex III, Article 6 and Article 50 (40 flags), together the schema's 56
+  flags; for each fact they recorded its provision, the lines that make it
+  true, false or left out, the gap and the source for the missing part,
+  and wrote the edits v12 applies (reader 1 edits A to Q, reader 2 edits A
+  to L). Where an edit of one reader named the other's lines, the text was
+  made consistent in one sentence: the false case of
+  profiling_of_natural_persons under Article 5(1)(d) holds where the
+  Article 6 facts say the fact matters, and annex_i_covered_product is
+  left out for an unnamed product unless rule 2 answers it false from the
+  stated scope.
+  The three readings. (1) "1. a": rule 2 answers false, quoting the words
+  that state the scope, each Article 5 practice, each Annex III listed use
+  and annex_i_covered_product, when the practice or use needs persons,
+  data or a decision that the description's account of what the system
+  does leaves no room for ("AI that provides weather forecasts for
+  cities"); where the scope does not plainly exclude a fact it stays out,
+  so a chatbot or an assistant leaves subliminal_or_manipulative and
+  exploits_vulnerabilities out unless the text settles them (ADD-148,
+  p. 12, paragraph 40: a general-purpose AI system used as a chatbot may
+  deploy manipulative and deceptive techniques; ruling R1); no
+  exculpating or qualifying fact is answered from the scope alone, and
+  the passages that taught the model to leave every fact out are
+  rewritten. (2) "2. a": a tool that takes one input through a form, a
+  selection or an upload and returns one result does not interact in the
+  sense of Article 50(1) unless the description shows a conversational
+  exchange; this is the prompt's reading of "a genuine conversational or
+  responsive character" (ADD-171, point (30)(ii)), with ADD-171's
+  answer for recommender systems and single-turn route-planning tools
+  (the list after point (31)). (3) "3. yes": the Article 5 facts follow
+  ADD-148's reading of their scope: access control is not remote
+  identification; retrospective use, online spaces and places open only
+  to certain persons are not real-time use in a publicly accessible
+  space; a private party acting for its own ends does not act for law
+  enforcement; the objectives of point (h); clothes, accessories, social
+  media activity and preview filters are not biometric categorisation;
+  the purposes of point (g); the areas of point (f) and its safety
+  exception; the technique, the harm and the vulnerabilities of points
+  (a) and (b); the score and the treatment of point (c); point (d) by
+  place, for companies, for administrative offences, and, by ruling R2,
+  for a private party assessing persons for its own business (a reading
+  the owner is asked to confirm before the paid run); the definition of
+  profiling as the guidelines quote it; and the sources and purpose of
+  point (e). ADD-148 predates points (ba) and (bb), which rest on the
+  Act's words and rule 2.
+  The other facts. The Annex III listed uses are false where the
+  description plainly states that a condition of the provision is not
+  met; critical_infrastructure_safety and medical_or_safety_component are
+  false for a system Article 6(1a) describes unless Article 6(1b) holds;
+  the Article 6(3) facts matter only for a system with an Annex III
+  listed use or area; annex_i_covered_product is false for legislation
+  Annex I does not list; third_party_conformity_assessment_required,
+  generates_synthetic_content (summaries true, template filling and
+  selection from a stored set false, short lines left out),
+  generates_deep_fake (text only and unrealistic subjects false) and
+  generates_public_interest_text (text shown only to the person who asked
+  or kept inside an organisation false) gain their false and left-out
+  cases from the Act's words and ADD-171. The closing example's bank
+  chatbot answers every practice but points (a) and (b), every listed use
+  and annex_i_covered_product false from its scope, and its lead text
+  names what the reply answers and leaves out.
+  The freeze (ruling R5). After v12 the elicitation prompt changes only
+  for a defect against the table of facts: a fact with no statement of
+  when it is false or left out, a quote that is not in its source, or two
+  lines that say different things; never because a benchmark scenario
+  comes out differently. The benchmark is elicited once with the frozen
+  prompt, and what still differs from the benchmark's labels is reported,
+  not tuned away.
+  The examples (ruling R4). eval/gold/guideline_examples.json holds the
+  examples ADD-148 and ADD-171 give with their outcome, one record per
+  example and fact (224 records: 181 of ADD-148, 43 of ADD-171), each with
+  the printed page, the paragraph or point, the example's words, the
+  fact, the expected answer, and a condition where the outcome depends on
+  a qualifier (15 records, kept and not part of an unconditional check)
+  or a note where the qualifier only explains. No script that calls a
+  model reads the file in this decision.
+  What does not change. The schema, its facts and their descriptions, and
+  the classifier's rules are unchanged (ruling R3). v11 stays byte for
+  byte as the prompt of B187's record, its sha256 held by a test. Stored
+  facts elicited with v11 or earlier are refused by scripts/run_ablations.py
+  in a run that names them, until a new elicitation with v12, a paid run
+  that needs the owner's word. Prompt v12 has not been run with a model.
+  The template is 46,157 characters (v11: 28,593).
+  Defense: a fact whose prompt line says when it is true but not when it
+  is false or left out is answered by the model's own reading, and three
+  passages of v11 told the model to leave out facts rule 2 allowed it to
+  answer from the scope; stating each case once, from the Act's text,
+  ADD-148 and ADD-171, makes the instrument the same for every
+  description, and freezing it keeps the benchmark a measurement rather
+  than a target.
+  Cost if wrong: a prompt version, a file of examples and one sentence on
+  point (d) to remove before the paid run; the schema, the classifier and
+  the stored data are untouched.
+  verify: prompts/elicit_features/v12.md;
+  src/tere4ai/elicit_features/elicitor.py (DEFAULT_PROMPT_VERSION);
+  eval/gold/guideline_examples.json; tests/unit/test_elicit_prompt_v12.py
+  (v11's sha256, the provision table unchanged, every schema flag named,
+  the sentences of the three readings and of each Article 5 edit, the
+  closing example kept whole by elicit, valid against the schema and
+  limited_risk, the weather service answered as rule 2 directs kept whole
+  and minimal_risk, the examples file's form, on mock model answers),
+  test_elicit_prompt_v11.py and test_run_ablations_stored_facts.py;
+  CHANGELOG.md names the change.
 
 ## 17. Implementation-traceability convention
 

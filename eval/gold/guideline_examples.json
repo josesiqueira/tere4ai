@@ -1,0 +1,2259 @@
+{
+  "description": "The examples of the Commission's guidelines on prohibited AI practices (ADD-148) and of the Commission's guidelines on Article 50 (ADD-171), one record per example and fact, with the answer the guidelines give for the fact. Taken from the two reader files of card B191 (Part 3 of each), whose quotes were checked word for word against the held texts with their printed pages. A record whose outcome depends on a qualifier carries it in condition and is not part of an unconditional check; note only explains. No script that calls a model reads this file in B191 (DEC-35).",
+  "guidelines": {
+    "ADD-148": "the Commission's guidelines on prohibited AI practices, C(2025) 5052 final, 29 July 2025",
+    "ADD-171": "the Commission's guidelines on Article 50, C(2026) 7702 final"
+  },
+  "fields": {
+    "guideline": "the register id of the guidelines",
+    "page": "the printed page or pages of the example",
+    "paragraph": "the paragraph, point or section of the guidelines that holds the example",
+    "example": "the example's words as the reader's table gives them",
+    "fact": "the flag of schema/json_schemas/system_features.schema.json",
+    "expected": "the answer the guidelines give for the fact, true or false",
+    "condition": "the qualifier the outcome depends on, or null",
+    "note": "a qualifier that only explains, or null"
+  },
+  "records": [
+    {
+      "guideline": "ADD-148",
+      "page": "5",
+      "paragraph": "paragraph 14",
+      "example": "\"an AI system used by an employer to infer emotions at the workspace is prohibited\"",
+      "fact": "emotion_recognition_workplace_or_education",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "21",
+      "paragraph": "paragraph 68",
+      "example": "\"sensory manipulation where an AI system deploys background audio or images that lead to mood alterations\"",
+      "fact": "subliminal_or_manipulative",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "21",
+      "paragraph": "paragraph 68",
+      "example": "\"sensory manipulation where an AI system deploys background audio or images that lead to mood alterations\"",
+      "fact": "causes_significant_harm",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "21",
+      "paragraph": "paragraph 68",
+      "example": "\"personalised manipulation where an AI system that creates and tailors highly persuasive messages\"",
+      "fact": "subliminal_or_manipulative",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "21",
+      "paragraph": "paragraph 68",
+      "example": "\"personalised manipulation where an AI system that creates and tailors highly persuasive messages\"",
+      "fact": "causes_significant_harm",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "21",
+      "paragraph": "paragraph 69",
+      "example": "\"if the manipulative behaviour of the system is merely incidental, the system should not be considered deploying purposefully manipulative techniques\"",
+      "fact": "subliminal_or_manipulative",
+      "expected": false,
+      "condition": "if mitigating measures are taken",
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "22",
+      "paragraph": "paragraph 73",
+      "example": "\"an AI chatbot that impersonates a friend of a person or a relative with synthetic voice\"",
+      "fact": "subliminal_or_manipulative",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "22",
+      "paragraph": "paragraph 73",
+      "example": "\"an AI chatbot that impersonates a friend of a person or a relative with synthetic voice\"",
+      "fact": "causes_significant_harm",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "22",
+      "paragraph": "paragraph 73",
+      "example": "\"an AI system that learns to identify when it is under evaluation and temporarily halts any undesired behaviour\"",
+      "fact": "subliminal_or_manipulative",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "23",
+      "paragraph": "paragraph 73",
+      "example": "\"a generative AI system that incidentally presents false or misleading information and hallucinates\"",
+      "fact": "subliminal_or_manipulative",
+      "expected": false,
+      "condition": "users informed, safeguards, no sensitive context",
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "25",
+      "paragraph": "paragraph 82",
+      "example": "\"a chatbot that may be used in different contexts is designed to use subliminal messaging techniques\"",
+      "fact": "subliminal_or_manipulative",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "25",
+      "paragraph": "paragraph 82",
+      "example": "\"a chatbot that may be used in different contexts is designed to use subliminal messaging techniques\"",
+      "fact": "causes_significant_harm",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "26",
+      "paragraph": "paragraph 84",
+      "example": "\"an AI-powered well-being chatbot is intended by the provider to support and steer users in maintaining a healthy lifestyle\"",
+      "fact": "subliminal_or_manipulative",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "26",
+      "paragraph": "paragraph 84",
+      "example": "\"an AI-powered well-being chatbot is intended by the provider to support and steer users in maintaining a healthy lifestyle\"",
+      "fact": "causes_significant_harm",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "27",
+      "paragraph": "paragraph 87",
+      "example": "\"an AI chatbot promotes self-harm to users or incentivises them to commit suicide\"",
+      "fact": "causes_significant_harm",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "28",
+      "paragraph": "paragraph 89",
+      "example": "\"a chatbot that offers fraudulent products that cause significant financial harms\"",
+      "fact": "causes_significant_harm",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "30",
+      "paragraph": "paragraph 93",
+      "example": "\"minor physical harms may include less severe injuries, such as bruises or temporary discomfort\"",
+      "fact": "causes_significant_harm",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "33",
+      "paragraph": "paragraph 105",
+      "example": "\"An AI-powered toy designed to interact with children keeps them interested in interactions with the toy\"",
+      "fact": "exploits_vulnerabilities",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "33",
+      "paragraph": "paragraph 105",
+      "example": "\"An AI-powered toy designed to interact with children keeps them interested in interactions with the toy\"",
+      "fact": "causes_significant_harm",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "33",
+      "paragraph": "paragraph 105",
+      "example": "\"A game uses AI to analyse children’s individual behaviour and preferences\"",
+      "fact": "exploits_vulnerabilities",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "33",
+      "paragraph": "paragraph 105",
+      "example": "\"A game uses AI to analyse children’s individual behaviour and preferences\"",
+      "fact": "causes_significant_harm",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "34",
+      "paragraph": "paragraph 106",
+      "example": "\"AI systems used to target older people with deceptive personalised offers or scams\"",
+      "fact": "exploits_vulnerabilities",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "34",
+      "paragraph": "paragraph 106",
+      "example": "\"AI systems used to target older people with deceptive personalised offers or scams\"",
+      "fact": "causes_significant_harm",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "34",
+      "paragraph": "paragraph 106",
+      "example": "\"A robot aimed to assist older persons may exploit their vulnerable situation\"",
+      "fact": "exploits_vulnerabilities",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "34",
+      "paragraph": "paragraph 106",
+      "example": "\"A robot aimed to assist older persons may exploit their vulnerable situation\"",
+      "fact": "causes_significant_harm",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "35",
+      "paragraph": "paragraph 108",
+      "example": "\"A therapeutic chatbot aimed to provide mental health support and coping strategies to persons with mental disabilities\"",
+      "fact": "exploits_vulnerabilities",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "35",
+      "paragraph": "paragraph 108",
+      "example": "\"AI applications that are not designed in an accessible manner should not be regarded to exploit vulnerabilities of persons with disabilities\"",
+      "fact": "exploits_vulnerabilities",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "35",
+      "paragraph": "paragraph 109",
+      "example": "\"situations such as grievances or loneliness that may be experienced by any person are not covered\"",
+      "fact": "exploits_vulnerabilities",
+      "expected": false,
+      "condition": null,
+      "note": "may be point (a)"
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "35",
+      "paragraph": "paragraph 110",
+      "example": "\"an AI-predictive algorithm can be used to target with advertisements for predatory financial products people who live in low-income post-codes\"",
+      "fact": "exploits_vulnerabilities",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "35",
+      "paragraph": "paragraph 110",
+      "example": "\"an AI-predictive algorithm can be used to target with advertisements for predatory financial products people who live in low-income post-codes\"",
+      "fact": "causes_significant_harm",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "35",
+      "paragraph": "paragraph 110",
+      "example": "\"an AI system that is inadvertently biased and disproportionately impacts socially disadvantaged persons\"",
+      "fact": "exploits_vulnerabilities",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "36",
+      "paragraph": "paragraph 111",
+      "example": "\"Article 5(1)(b) AI Act does not apply to AI systems that target consumers based on a wide ranging variables\"",
+      "fact": "exploits_vulnerabilities",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "36",
+      "paragraph": "paragraph 112",
+      "example": "\"a chatbot is intended to interact in a personalised manner with users, some of whom happen to be migrants\"",
+      "fact": "exploits_vulnerabilities",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "38",
+      "paragraph": "paragraph 117",
+      "example": "\"an AI system that exploits the reduced cognitive vulnerabilities of older people by particularly targeting expensive medical treatments, unnecessary insurance policies or deceptive investments schemes\"",
+      "fact": "exploits_vulnerabilities",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "38",
+      "paragraph": "paragraph 117",
+      "example": "\"an AI system that exploits the reduced cognitive vulnerabilities of older people by particularly targeting expensive medical treatments, unnecessary insurance policies or deceptive investments schemes\"",
+      "fact": "causes_significant_harm",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "39",
+      "paragraph": "paragraph 118",
+      "example": "\"an AI system that uses emotion recognition to support mentally disabled individuals in their daily life may also manipulate them\"",
+      "fact": "exploits_vulnerabilities",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "39",
+      "paragraph": "paragraph 118",
+      "example": "\"an AI system that uses emotion recognition to support mentally disabled individuals in their daily life may also manipulate them\"",
+      "fact": "causes_significant_harm",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "40",
+      "paragraph": "paragraph 121",
+      "example": "\"AI systems that support children in their learning and in games\"",
+      "fact": "exploits_vulnerabilities",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "41",
+      "paragraph": "paragraph 124",
+      "example": "\"if an AI system uses rapid image flashes to influence purchasing decisions, it may fall under Article 5(1)(a) AI Act\"",
+      "fact": "subliminal_or_manipulative",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "41",
+      "paragraph": "paragraph 124",
+      "example": "\"an AI system that targets older persons with insurance offers by exploiting their reduced cognitive capacity may fall under Article 5(1)(b) AI Act\"",
+      "fact": "exploits_vulnerabilities",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "42",
+      "paragraph": "paragraph 128",
+      "example": "\"an AI system using personalised recommendations based on transparent algorithms and user preferences and controls engages in persuasion\"",
+      "fact": "subliminal_or_manipulative",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "42",
+      "paragraph": "paragraph 129",
+      "example": "\"an emotion recognition system used for targeted advertising that infers emotions of consumers in a hidden manner\"",
+      "fact": "subliminal_or_manipulative",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "42",
+      "paragraph": "paragraph 130",
+      "example": "\"an AI system that aims to help users learn a foreign language better and faster through the deployment of subliminal techniques is not manipulative\"",
+      "fact": "subliminal_or_manipulative",
+      "expected": false,
+      "condition": "transparent, consented",
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "43",
+      "paragraph": "paragraph 133",
+      "example": "\"Advertising techniques that use AI to personalise content based on user preferences are not inherently manipulative\"",
+      "fact": "subliminal_or_manipulative",
+      "expected": false,
+      "condition": "no subliminal or deceptive technique",
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "43",
+      "paragraph": "paragraph 133",
+      "example": "\"AI systems that detect drowsiness and fatigue in drivers and alert them to rest in compliance with safety laws\"",
+      "fact": "exploits_vulnerabilities",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "44",
+      "paragraph": "paragraph 134",
+      "example": "\"An AI companionship system is designed in an anthropomorphic way and with affective computing\"",
+      "fact": "causes_significant_harm",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "44",
+      "paragraph": "paragraph 134",
+      "example": "\"A therapeutic chatbot uses subliminal techniques to steer users towards a healthier lifestyle\"",
+      "fact": "causes_significant_harm",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "44",
+      "paragraph": "paragraph 134",
+      "example": "\"An online music platform uses an emotion recognition system to infer users’ emotions\"",
+      "fact": "causes_significant_harm",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "44",
+      "paragraph": "paragraph 134",
+      "example": "\"AI-enabled manipulative and deceptive techniques used in security training and other learning simulations\"",
+      "fact": "subliminal_or_manipulative",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "44",
+      "paragraph": "paragraph 134",
+      "example": "\"AI-enabled manipulative and deceptive techniques used in security training and other learning simulations\"",
+      "fact": "causes_significant_harm",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "51",
+      "paragraph": "paragraph 155",
+      "example": "\"an authority for migration and asylum implements a partly automated surveillance system at refugee camps\"",
+      "fact": "social_scoring",
+      "expected": true,
+      "condition": "over a certain period of time",
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "54",
+      "paragraph": "paragraph 166",
+      "example": "\"National tax authorities use an AI predictive tool on all taxpayers’ tax returns in a country to select tax returns for closer inspection\"",
+      "fact": "social_scoring",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "54",
+      "paragraph": "paragraph 166",
+      "example": "\"National tax authorities use an AI predictive tool on all taxpayers’ tax returns in a country to select tax returns for closer inspection\"",
+      "fact": "social_score_detrimental_treatment",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "54",
+      "paragraph": "paragraph 166",
+      "example": "\"A social welfare agency uses an AI system to estimate the probability of fraud by beneficiaries of household allowances\"",
+      "fact": "social_scoring",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "54",
+      "paragraph": "paragraph 166",
+      "example": "\"A social welfare agency uses an AI system to estimate the probability of fraud by beneficiaries of household allowances\"",
+      "fact": "social_score_detrimental_treatment",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "55",
+      "paragraph": "paragraph 166",
+      "example": "\"A public labour agency uses an AI system to score unemployed individuals\"",
+      "fact": "social_scoring",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "55",
+      "paragraph": "paragraph 166",
+      "example": "\"A public labour agency uses an AI system to score unemployed individuals\"",
+      "fact": "social_score_detrimental_treatment",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "55",
+      "paragraph": "paragraph 167",
+      "example": "\"A public agency uses an AI system to profile families for early detection of children at risk\"",
+      "fact": "social_scoring",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "55",
+      "paragraph": "paragraph 167",
+      "example": "\"A public agency uses an AI system to profile families for early detection of children at risk\"",
+      "fact": "social_score_detrimental_treatment",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "56",
+      "paragraph": "paragraph 167",
+      "example": "\"A municipality uses an AI system to score trustworthiness of residents\"",
+      "fact": "social_scoring",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "56",
+      "paragraph": "paragraph 167",
+      "example": "\"A municipality uses an AI system to score trustworthiness of residents\"",
+      "fact": "social_score_detrimental_treatment",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "56",
+      "paragraph": "paragraph 168",
+      "example": "\"A tax authority uses an AI system to detect child benefit fraud\"",
+      "fact": "social_scoring",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "56",
+      "paragraph": "paragraph 168",
+      "example": "\"A tax authority uses an AI system to detect child benefit fraud\"",
+      "fact": "social_score_detrimental_treatment",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "56",
+      "paragraph": "paragraph 168",
+      "example": "\"A public authority uses an AI system to control fraud in the student housing grant process\"",
+      "fact": "social_scoring",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "56",
+      "paragraph": "paragraph 168",
+      "example": "\"A public authority uses an AI system to control fraud in the student housing grant process\"",
+      "fact": "social_score_detrimental_treatment",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "56",
+      "paragraph": "paragraph 168",
+      "example": "\"A government introduces a comprehensive AI-based system that monitors and rates citizens\"",
+      "fact": "social_scoring",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "56",
+      "paragraph": "paragraph 168",
+      "example": "\"A government introduces a comprehensive AI-based system that monitors and rates citizens\"",
+      "fact": "social_score_detrimental_treatment",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "57",
+      "paragraph": "paragraph 170",
+      "example": "\"An insurance company collects spending and other financial information from a bank\"",
+      "fact": "social_scoring",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "57",
+      "paragraph": "paragraph 170",
+      "example": "\"An insurance company collects spending and other financial information from a bank\"",
+      "fact": "social_score_detrimental_treatment",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "57",
+      "paragraph": "paragraph 170",
+      "example": "\"A private credit agency uses an AI system to determine the creditworthiness of people\"",
+      "fact": "social_scoring",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "57",
+      "paragraph": "paragraph 170",
+      "example": "\"A private credit agency uses an AI system to determine the creditworthiness of people\"",
+      "fact": "social_score_detrimental_treatment",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "58",
+      "paragraph": "paragraph 173",
+      "example": "\"thus excluding in principle scoring of legal entities\"",
+      "fact": "social_scoring",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "58",
+      "paragraph": "paragraph 174",
+      "example": "\"individual ratings by users which assess the quality of a service\"",
+      "fact": "social_scoring",
+      "expected": false,
+      "condition": "unless combined and analysed by AI",
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "59",
+      "paragraph": "paragraph 177",
+      "example": "\"Financial credit scoring systems used by creditors or credit information agencies\"",
+      "fact": "social_score_detrimental_treatment",
+      "expected": false,
+      "condition": "relevant data, lawful",
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "59",
+      "paragraph": "paragraph 177",
+      "example": "\"Companies have a legitimate interest to evaluate customers for financial fraud\"",
+      "fact": "social_score_detrimental_treatment",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "59",
+      "paragraph": "paragraph 177",
+      "example": "\"Information collected through telematic devices that show that a driver is speeding\"",
+      "fact": "social_score_detrimental_treatment",
+      "expected": false,
+      "condition": "proportionate",
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "60",
+      "paragraph": "paragraph 177",
+      "example": "\"Online platforms profiling users for safety reasons on their services\"",
+      "fact": "social_score_detrimental_treatment",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "60",
+      "paragraph": "paragraph 177",
+      "example": "\"AI-enabled targeted commercial advertising is out of scope\"",
+      "fact": "social_score_detrimental_treatment",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "60",
+      "paragraph": "paragraph 177",
+      "example": "\"AI-enabled scoring by an online shopping platform which offers privileges to users with a strong purchase history\"",
+      "fact": "social_score_detrimental_treatment",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "66",
+      "paragraph": "paragraph 202",
+      "example": "\"A law enforcement authority uses an AI system to predict criminal behaviour for crimes such as terrorism solely based on individuals’ age, nationality, address, type of car, and marital status\"",
+      "fact": "predictive_policing_profiling",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "66",
+      "paragraph": "paragraph 202",
+      "example": "\"A law enforcement authority uses an AI system to predict criminal behaviour for crimes such as terrorism solely based on individuals’ age, nationality, address, type of car, and marital status\"",
+      "fact": "supports_human_assessment_on_verifiable_facts",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "66",
+      "paragraph": "paragraph 202",
+      "example": "\"National tax authorities use an AI predictive tool to review all taxpayers’ tax returns to predict potential criminal tax offences\"",
+      "fact": "predictive_policing_profiling",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "66",
+      "paragraph": "paragraph 202",
+      "example": "\"National tax authorities use an AI predictive tool to review all taxpayers’ tax returns to predict potential criminal tax offences\"",
+      "fact": "supports_human_assessment_on_verifiable_facts",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "66",
+      "paragraph": "paragraph 202",
+      "example": "\"National tax authorities use an AI predictive tool to review all taxpayers’ tax returns to predict potential criminal tax offences\"",
+      "fact": "social_scoring",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "66",
+      "paragraph": "paragraph 202",
+      "example": "\"National tax authorities use an AI predictive tool to review all taxpayers’ tax returns to predict potential criminal tax offences\"",
+      "fact": "social_score_detrimental_treatment",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "66",
+      "paragraph": "paragraph 202",
+      "example": "\"A police department uses AI-based risk assessment tool to assess the risk of young children and adolescents\"",
+      "fact": "predictive_policing_profiling",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "68",
+      "paragraph": "paragraph 208",
+      "example": "\"a private company providing advanced AI-based crime analytic software may be asked by a law enforcement authority\"",
+      "fact": "predictive_policing_profiling",
+      "expected": true,
+      "condition": "if all criteria are met",
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "68",
+      "paragraph": "paragraph 209",
+      "example": "\"a banking institution has an obligation under Union anti-money laundering legislation\"",
+      "fact": "predictive_policing_profiling",
+      "expected": false,
+      "condition": "objective data, human verification",
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "69",
+      "paragraph": "paragraph 212",
+      "example": "\"AI-based predictive policing system provides a score of the likelihood of criminality in different areas in a city\"",
+      "fact": "predictive_policing_profiling",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "69",
+      "paragraph": "paragraph 212",
+      "example": "\"A customs authority uses AI risk analytic tools to predict the likelihood of the location of narcotics or illicit goods\"",
+      "fact": "predictive_policing_profiling",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "69",
+      "paragraph": "paragraph 212",
+      "example": "\"A police department uses AI-driven systems to detect and locate gunshots in real time\"",
+      "fact": "predictive_policing_profiling",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "70",
+      "paragraph": "paragraph 213",
+      "example": "\"that system should be considered person-based\"",
+      "fact": "predictive_policing_profiling",
+      "expected": true,
+      "condition": null,
+      "note": "location linked to a person's residence"
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "70",
+      "paragraph": "paragraph 214",
+      "example": "\"The police is investigating the risk of a possible armed robbery and suspects two individuals\"",
+      "fact": "supports_human_assessment_on_verifiable_facts",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "70",
+      "paragraph": "paragraph 214",
+      "example": "\"The use of an AI system that assesses the risk whether a prisoner should receive the benefit of an early release\"",
+      "fact": "supports_human_assessment_on_verifiable_facts",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "71",
+      "paragraph": "paragraph 215",
+      "example": "\"A tax or customs authority is using an AI system to analyse large amounts of data on transactions and tax declarations and customs data of companies\"",
+      "fact": "predictive_policing_profiling",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "72",
+      "paragraph": "paragraph 217",
+      "example": "\"a public authority using AI in the context of an administrative investigation to assess the risk of potential offenders of committing minor offences\"",
+      "fact": "predictive_policing_profiling",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "75",
+      "paragraph": "paragraph 230",
+      "example": "\"the targeted collection of images focusing on a class of victims\"",
+      "fact": "facial_image_scraping",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "75",
+      "paragraph": "paragraph 231",
+      "example": "\"Where systems combine targeted searches for images or videos with untargeted searches, the untargeted scraping is prohibited\"",
+      "fact": "facial_image_scraping",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "75",
+      "paragraph": "paragraph 232",
+      "example": "\"A facial recognition software company collects pictures of faces\"",
+      "fact": "facial_image_scraping",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "75",
+      "paragraph": "paragraph 233",
+      "example": "\"this will be considered to be targeted scraping\"",
+      "fact": "facial_image_scraping",
+      "expected": false,
+      "condition": null,
+      "note": "reverse image search"
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "76",
+      "paragraph": "paragraph 234",
+      "example": "\"does not apply to the untargeted scraping of biometric data other than facial images (such as voice samples)\"",
+      "fact": "facial_image_scraping",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "76",
+      "paragraph": "paragraph 234",
+      "example": "\"Facial image databases that are not used for the recognition of persons are also out of scope\"",
+      "fact": "facial_image_scraping",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "76",
+      "paragraph": "paragraph 235",
+      "example": "\"AI systems which harvest large amounts of facial images from the internet to build AI models that generate new images about fictitious persons\"",
+      "fact": "facial_image_scraping",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "79",
+      "paragraph": "paragraph 249",
+      "example": "\"The observation that a person is smiling is not emotion recognition\"",
+      "fact": "emotion_recognition",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "79",
+      "paragraph": "paragraph 249",
+      "example": "\"A TV broadcaster using a device that allows to track how many times its news presenters smile to the camera is not emotion recognition\"",
+      "fact": "emotion_recognition",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "79",
+      "paragraph": "paragraph 249",
+      "example": "\"An AI system that infers that an employee is unhappy, sad or angry towards customers\"",
+      "fact": "emotion_recognition",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "79",
+      "paragraph": "paragraph 249",
+      "example": "\"Systems inferring from voice or body gestures, that a student is furious and about to become violent, is ‘emotion recognition’\"",
+      "fact": "emotion_recognition",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "80",
+      "paragraph": "paragraph 251",
+      "example": "\"An AI system inferring emotions from written text (content/sentiment analyses)\"",
+      "fact": "emotion_recognition",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "80",
+      "paragraph": "paragraph 251",
+      "example": "\"An AI system inferring emotions from written text (content/sentiment analyses)\"",
+      "fact": "emotion_recognition_workplace_or_education",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "80",
+      "paragraph": "paragraph 251",
+      "example": "\"An AI system inferring emotions from key stroke (way of typing), facial expressions, body postures or movements\"",
+      "fact": "emotion_recognition",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "81",
+      "paragraph": "paragraph 254",
+      "example": "\"Using webcams and voice recognition systems by a call centre to track their employee’s emotions, such as anger, is prohibited\"",
+      "fact": "emotion_recognition_workplace_or_education",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "81",
+      "paragraph": "paragraph 254",
+      "example": "\"Using voice recognition systems by a call centre to track their customers emotions, such as anger or impatience, is not prohibited\"",
+      "fact": "emotion_recognition",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "81",
+      "paragraph": "paragraph 254",
+      "example": "\"Using voice recognition systems by a call centre to track their customers emotions, such as anger or impatience, is not prohibited\"",
+      "fact": "emotion_recognition_workplace_or_education",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "81",
+      "paragraph": "paragraph 254",
+      "example": "\"AI systems monitoring the emotional tone in hybrid work teams\"",
+      "fact": "emotion_recognition_workplace_or_education",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "81",
+      "paragraph": "paragraph 254",
+      "example": "\"Using emotion recognition AI systems during the recruitment process is prohibited\"",
+      "fact": "emotion_recognition_workplace_or_education",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "81",
+      "paragraph": "paragraph 254",
+      "example": "\"Using emotion recognition AI systems during the probationary period is prohibited\"",
+      "fact": "emotion_recognition_workplace_or_education",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "82",
+      "paragraph": "paragraph 254",
+      "example": "\"Using cameras by a supermarket to track its employees’ emotions, such as happiness, is prohibited\"",
+      "fact": "emotion_recognition_workplace_or_education",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "82",
+      "paragraph": "paragraph 254",
+      "example": "\"Using cameras by a supermarket or a bank to detect suspicious customers\"",
+      "fact": "emotion_recognition_workplace_or_education",
+      "expected": false,
+      "condition": "no employees tracked",
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "82",
+      "paragraph": "paragraph 255",
+      "example": "\"An AI-based application using emotion recognition for learning a language online outside an education institution is not prohibited\"",
+      "fact": "emotion_recognition_workplace_or_education",
+      "expected": false,
+      "condition": null,
+      "note": "true when an institution requires it"
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "82",
+      "paragraph": "paragraph 255",
+      "example": "\"An education institution using AI-based eye tracking software when examining students online\"",
+      "fact": "emotion_recognition",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "82",
+      "paragraph": "paragraph 255",
+      "example": "\"An education institution using AI-based eye tracking software when examining students online\"",
+      "fact": "emotion_recognition_workplace_or_education",
+      "expected": false,
+      "condition": null,
+      "note": "true if it also detects emotions"
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "82",
+      "paragraph": "paragraph 255",
+      "example": "\"Using an emotion recognition AI system by an education institution to infer the interest and attention of students is prohibited\"",
+      "fact": "emotion_recognition_workplace_or_education",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "83",
+      "paragraph": "paragraph 255",
+      "example": "\"Using an emotion recognition AI system by an education institution during admissibility tests for new students is prohibited\"",
+      "fact": "emotion_recognition_workplace_or_education",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "83",
+      "paragraph": "paragraph 255",
+      "example": "\"An education institution employing an emotion recognition AI system on both teachers (workplace) and students (education) is prohibited\"",
+      "fact": "emotion_recognition_workplace_or_education",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "83",
+      "paragraph": "paragraph 257",
+      "example": "\"an AI system intended to detect burnout or depression at the workplace or in education institutions would not be covered by the exception\"",
+      "fact": "emotion_recognition_workplace_or_education",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "83",
+      "paragraph": "paragraph 257",
+      "example": "\"an AI system intended to detect burnout or depression at the workplace or in education institutions would not be covered by the exception\"",
+      "fact": "emotion_recognition_medical_or_safety",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "84",
+      "paragraph": "paragraph 263",
+      "example": "\"Emotion recognition may be deployed for medical reasons to assist employees or students with autism\"",
+      "fact": "emotion_recognition_medical_or_safety",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "84",
+      "paragraph": "paragraph 263",
+      "example": "\"emotion recognition for assessing students’ or employees’ wellbeing, motivation levels, and job or learning satisfaction do not qualify\"",
+      "fact": "emotion_recognition_medical_or_safety",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "84",
+      "paragraph": "paragraph 263",
+      "example": "\"unless the elevated stress level/lack of concentration would pose a specific danger\"",
+      "fact": "emotion_recognition_medical_or_safety",
+      "expected": true,
+      "condition": "only with that danger",
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "85",
+      "paragraph": "paragraph 266",
+      "example": "\"Emotion recognition systems used in a commercial context for addressing customers do not fall under the prohibition\"",
+      "fact": "emotion_recognition_workplace_or_education",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "85",
+      "paragraph": "paragraph 267",
+      "example": "\"Crowd control systems can operate without inferring emotions of individual persons\"",
+      "fact": "emotion_recognition_workplace_or_education",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "85",
+      "paragraph": "paragraph 269",
+      "example": "\"systems that are used in the medical field for example care robots\"",
+      "fact": "emotion_recognition_workplace_or_education",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "87",
+      "paragraph": "paragraph 277",
+      "example": "\"The scope of biometric categorisation excludes categorisation according to clothes or accessories, such as scarfs or crosses, as well as social media activity\"",
+      "fact": "biometric_categorisation_system",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "88",
+      "paragraph": "paragraph 280",
+      "example": "\"Filters categorising facial or bodily features used on online marketplaces to allow a consumer to preview a product\"",
+      "fact": "biometric_categorisation_system",
+      "expected": false,
+      "condition": null,
+      "note": "ancillary"
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "88",
+      "paragraph": "paragraph 280",
+      "example": "\"Filters integrated into online social network services which categorise facial or bodily features\"",
+      "fact": "biometric_categorisation_system",
+      "expected": false,
+      "condition": null,
+      "note": "ancillary"
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "88",
+      "paragraph": "paragraph 280",
+      "example": "\"An AI system that categorises persons active on a social media platform according to their assumed political orientation\"",
+      "fact": "biometric_categorisation",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "88",
+      "paragraph": "paragraph 280",
+      "example": "\"An AI system that categorises persons active on a social media platform according to their assumed political orientation\"",
+      "fact": "biometric_categorisation_lawful_or_law_enforcement",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "88",
+      "paragraph": "paragraph 280",
+      "example": "\"An AI system that categorises persons active on a social media platform according to their assumed sexual orientation\"",
+      "fact": "biometric_categorisation",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "88",
+      "paragraph": "paragraph 280",
+      "example": "\"An AI system that categorises persons active on a social media platform according to their assumed sexual orientation\"",
+      "fact": "biometric_categorisation_lawful_or_law_enforcement",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "89",
+      "paragraph": "paragraph 282",
+      "example": "\"AI systems that conduct ‘Attribute Estimation’ (count demographics)\"",
+      "fact": "biometric_categorisation_system",
+      "expected": true,
+      "condition": null,
+      "note": "individual categorisation"
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "89",
+      "paragraph": "paragraph 283",
+      "example": "\"a biometric categorisation system that claims to be capable of deducing an individual’s race from their voice\"",
+      "fact": "biometric_categorisation",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "89",
+      "paragraph": "paragraph 283",
+      "example": "\"a system that categorises persons according to skin or eye colour\"",
+      "fact": "biometric_categorisation",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "89",
+      "paragraph": "paragraph 283",
+      "example": "\"a biometric categorisation system that claims to be capable of deducing an individual’s religious orientation from their tattoos or faces\"",
+      "fact": "biometric_categorisation",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "90",
+      "paragraph": "paragraph 285",
+      "example": "\"the labelling of biometric data to avoid cases where a member of an ethnic group has a lower chance of being invited to a job interview\"",
+      "fact": "biometric_categorisation_lawful_or_law_enforcement",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "90",
+      "paragraph": "paragraph 285",
+      "example": "\"the categorisation of patients using images according to their skin or eye colour may be important for medical diagnosis\"",
+      "fact": "biometric_categorisation_lawful_or_law_enforcement",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "90",
+      "paragraph": "paragraph 286",
+      "example": "\"the use by a law enforcement authority of an AI system that allows labelling and filtering of a dataset suspected of containing child sexual abuse material\"",
+      "fact": "biometric_categorisation_lawful_or_law_enforcement",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "94",
+      "paragraph": "paragraph 303",
+      "example": "\"An example of biometric verification is the comparison of a traveller’s face scanned at an e-gate with the facial image contained in their passport\"",
+      "fact": "biometric_identification",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "94",
+      "paragraph": "paragraph 305",
+      "example": "\"a face identification system is deployed to enter a restricted area\"",
+      "fact": "biometric_identification",
+      "expected": false,
+      "condition": null,
+      "note": "not remote"
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "94",
+      "paragraph": "paragraph 306",
+      "example": "\"RBI systems that are used in cameras installed at walls or ceiling of metro stations for surveillance purposes\"",
+      "fact": "biometric_identification",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "95",
+      "paragraph": "paragraph 306",
+      "example": "\"Systems that are used to give access to the metro station, such as biometric metro tickets\"",
+      "fact": "biometric_identification",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "95",
+      "paragraph": "paragraph 307",
+      "example": "\"A gait recognition system may be used via CCTV\"",
+      "fact": "biometric_identification",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "95",
+      "paragraph": "paragraph 308",
+      "example": "\"body-cams capable of RBI used by individual law enforcement agents\"",
+      "fact": "biometric_identification",
+      "expected": true,
+      "condition": null,
+      "note": "remote"
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "96",
+      "paragraph": "paragraph 311",
+      "example": "\"An AI system screens all incoming visitors to a concert venue: Real-time RBI\"",
+      "fact": "real_time_remote_biometric_public",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "96",
+      "paragraph": "paragraph 311",
+      "example": "\"After the concert, the identification system is operated on the video material in order to identify the offender: Post-RBI\"",
+      "fact": "real_time_remote_biometric_public",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "96",
+      "paragraph": "paragraph 314",
+      "example": "\"a concert venue for which participants pay an entrance fee\"",
+      "fact": "real_time_remote_biometric_public",
+      "expected": true,
+      "condition": null,
+      "note": "publicly accessible element"
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "96",
+      "paragraph": "paragraph 314",
+      "example": "\"the gated entrance of a fenced residential area of several houses\"",
+      "fact": "real_time_remote_biometric_public",
+      "expected": false,
+      "condition": null,
+      "note": "publicly accessible element"
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "97",
+      "paragraph": "paragraph 315",
+      "example": "\"chat rooms, social media, online platforms, etc., are therefore excluded from the scope of the prohibition\"",
+      "fact": "real_time_remote_biometric_public",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "97",
+      "paragraph": "paragraph 315",
+      "example": "\"a workplace accessible with a badge is in principle not considered a publicly accessible space\"",
+      "fact": "real_time_remote_biometric_public",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "97",
+      "paragraph": "paragraph 315",
+      "example": "\"prisons and border control are not publicly accessible spaces\"",
+      "fact": "real_time_remote_biometric_public",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "99",
+      "paragraph": "paragraph 324",
+      "example": "\"If those entities act on their ‘own behalf’ when detecting and countering crimes (such as fraud, money laundering), they will not be considered to fall under the prohibition\"",
+      "fact": "law_enforcement_purpose",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "100",
+      "paragraph": "paragraph 328",
+      "example": "\"the use of real-time RBI systems by the police to identify a shoplifter and compare their facial images against criminal databases is prohibited\"",
+      "fact": "rtrb_strictly_necessary_authorised",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "101",
+      "paragraph": "paragraph 332",
+      "example": "\"the police may use a real-time RBI system for the targeted search of that child\"",
+      "fact": "rtrb_strictly_necessary_authorised",
+      "expected": true,
+      "condition": "with authorisation (objective (i))",
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "101",
+      "paragraph": "paragraph 336",
+      "example": "\"the use of real-time RBI systems to search for that person would not be deemed to be for law enforcement purposes\"",
+      "fact": "law_enforcement_purpose",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "104",
+      "paragraph": "paragraph 347",
+      "example": "\"law enforcement authorities may use real-time RBI to identify and locate the person in and around the park to prevent the attack\"",
+      "fact": "rtrb_strictly_necessary_authorised",
+      "expected": true,
+      "condition": "if authorised (objective (ii))",
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "106",
+      "paragraph": "paragraph 354",
+      "example": "\"The police are not allowed to deploy real-time facial recognition technologies in a broad, untargeted manner\"",
+      "fact": "rtrb_strictly_necessary_authorised",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "106",
+      "paragraph": "paragraph 354",
+      "example": "\"deploying real-time facial recognition technologies to identify a targeted individual may be covered by Article 5(1)(h)(iii) AI Act\"",
+      "fact": "rtrb_strictly_necessary_authorised",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "106",
+      "paragraph": "paragraph 354",
+      "example": "\"In the case of a terror attack, such use can be permitted under Article 5(1)(h)(iii) AI Act\"",
+      "fact": "rtrb_strictly_necessary_authorised",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "125",
+      "paragraph": "paragraph 426",
+      "example": "\"police authorities might be authorised by national law to perform retrospective facial recognition\"",
+      "fact": "real_time_remote_biometric_public",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "125",
+      "paragraph": "paragraph 426",
+      "example": "\"the use of real-time RBI systems for law enforcement purposes in either a private (such as at somebody’s place) or an online space\"",
+      "fact": "real_time_remote_biometric_public",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "125",
+      "paragraph": "paragraph 426",
+      "example": "\"the use of live facial recognition technology by a supermarket to identify known shoplifters\"",
+      "fact": "law_enforcement_purpose",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "126",
+      "paragraph": "section 10.8",
+      "example": "\"this list is too unspecific and is not linked to the event of the football match. Such use would therefore be prohibited\"",
+      "fact": "rtrb_strictly_necessary_authorised",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "126",
+      "paragraph": "section 10.8",
+      "example": "\"A biometric identification system (not remote) verifies whether people have access to a nuclear energy plant\"",
+      "fact": "biometric_identification",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "127",
+      "paragraph": "section 10.8",
+      "example": "\"Certain uses however, including the unspecified and indiscriminate identification of natural persons, is prohibited\"",
+      "fact": "rtrb_strictly_necessary_authorised",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "127",
+      "paragraph": "section 10.8",
+      "example": "\"the use is not allowed to be deployed in case of an offence, which is not listed in Annex II of the AI Act\"",
+      "fact": "rtrb_strictly_necessary_authorised",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "127",
+      "paragraph": "section 10.8",
+      "example": "\"The screening of emotions in the stadium is not prohibited under the AI Act\"",
+      "fact": "emotion_recognition",
+      "expected": true,
+      "condition": null,
+      "note": "high-risk"
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "127",
+      "paragraph": "section 10.8",
+      "example": "\"The screening of emotions in the stadium is not prohibited under the AI Act\"",
+      "fact": "emotion_recognition_workplace_or_education",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "128",
+      "paragraph": "section 10.8",
+      "example": "\"The retrospective use of facial recognition technology is not prohibited by the AI Act\"",
+      "fact": "real_time_remote_biometric_public",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "128",
+      "paragraph": "section 10.8",
+      "example": "\"Hotels using real-time RBI to recognise VIP guests. This is not law enforcement\"",
+      "fact": "law_enforcement_purpose",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "128",
+      "paragraph": "section 10.8",
+      "example": "\"Shopping malls using real-time RBI to find shoplifters. This is not law enforcement\"",
+      "fact": "law_enforcement_purpose",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "128",
+      "paragraph": "section 10.8",
+      "example": "\"Entrusted by the police, a shopping mall is using real-time RBI to find shoplifters\"",
+      "fact": "law_enforcement_purpose",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-148",
+      "page": "128",
+      "paragraph": "section 10.8",
+      "example": "\"Entrusted by the police, a shopping mall is using real-time RBI to find shoplifters\"",
+      "fact": "rtrb_strictly_necessary_authorised",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "12",
+      "paragraph": "list after point (31)",
+      "example": "\"AI-enabled voice assistants, chatbots/conversational agents in various contexts (e.g. public service, customer support, complaints management, e-commerce, finance, healthcare, education etc.)\"",
+      "fact": "interacts_with_natural_persons",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "12",
+      "paragraph": "list after point (31)",
+      "example": "\"AI hotline for incidents, fraud or other reporting, (humanoid) robots/cobots, AI companions; robotic companion pets; AI avatars (e.g. in virtual reality environments)\"",
+      "fact": "interacts_with_natural_persons",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "12",
+      "paragraph": "list after point (31)",
+      "example": "\"AI bots on social networks and media, coding agents and other AI agents capable of directly interacting with natural persons (including in complex multi-agent architectures)\"",
+      "fact": "interacts_with_natural_persons",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "12",
+      "paragraph": "point (31)",
+      "example": "\"AI agents are covered by Article 50(1) AI Act if they are capable of interacting with the persons instructing them or with other natural persons in the execution of the tasks (e.g. making bookings, managing correspondence, negotiating or concluding contracts, executing purchases, etc)\"",
+      "fact": "interacts_with_natural_persons",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "12",
+      "paragraph": "point (30)(iii)",
+      "example": "\"Cases of products and services blending AI-generated responses with human-curated content fall within the scope of Article 50(1) AI Act\"",
+      "fact": "interacts_with_natural_persons",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "13",
+      "paragraph": "list after point (31)",
+      "example": "\"AI-enabled traditional industrial robots that operate in a closed industrial setting and not intended to interact with humans (e.g. electronic assembly robots)\"",
+      "fact": "interacts_with_natural_persons",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "13",
+      "paragraph": "list after point (31)",
+      "example": "\"AI-enabled recommender systems, spam filters, automated translation or transcription tools\"",
+      "fact": "interacts_with_natural_persons",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "13",
+      "paragraph": "list after point (31)",
+      "example": "\"AI-enabled search and retrieval of information without generating or modifying content\"",
+      "fact": "interacts_with_natural_persons",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "13",
+      "paragraph": "list after point (31)",
+      "example": "\"AI-enabled text and code auto-completion techniques, authentication/biometric recognition systems, backend decision-support systems where the user only sees the AI output without possibility for direct interaction with the system\"",
+      "fact": "interacts_with_natural_persons",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "13",
+      "paragraph": "list after point (31)",
+      "example": "\"AI-enabled predictive maintenance and optimisation systems in factories and industrial applications, AI-assisted product visualisation (e.g., virtual try-on, room staging, product rendering), AI-enabled single-turn route-planning tools, transcription of customer calls processed for behavioural analysis\"",
+      "fact": "interacts_with_natural_persons",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "11",
+      "paragraph": "point (30)(ii)",
+      "example": "\"Systems that only passively collect data and are not capable of engaging in an exchange with natural persons (e.g. automated facial-recognition access controls) or just collect one-time feedback (e.g. spam filters), are not considered to interact with natural persons.\"",
+      "fact": "interacts_with_natural_persons",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "11",
+      "paragraph": "point (30)(iii)",
+      "example": "\"if customer service representatives use AI assistance tools to help them communicate with natural persons\"",
+      "fact": "interacts_with_natural_persons",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "12",
+      "paragraph": "point (30)(iv)",
+      "example": "\"AI systems that operate in a closed physical environment (such as part of an industrial machinery set-up), backend machine-to-machine calls between AI systems (including AI agents) whose outputs are not intended to reach natural person, or virtual environments without any direct contact with natural persons are excluded\"",
+      "fact": "interacts_with_natural_persons",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "11",
+      "paragraph": "point (30)(i)",
+      "example": "\"simple non-AI automated response mechanisms (e.g., traditional out-of-office emails, rule-based quick message answers)\"",
+      "fact": "interacts_with_natural_persons",
+      "expected": false,
+      "condition": null,
+      "note": "outside 50(1) because they are not AI systems; the schema has no fact for the AI system element"
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "17 to 18",
+      "paragraph": "after (45)",
+      "example": "Obviousness exception applies: \"AI-powered code assistance and code review chatbots available only to professional developers\"; \"An internal employee-facing assistant for properly trained staff\"; \"Interactive AI systems intended only to be used by properly trained health professionals to support medical diagnosis\"; \"Ambient-AI embedded in home appliances\"; \"Interactions with AI-enabled Non-Playable Characters (NPCs) in a single-player video game\"",
+      "fact": "interacts_with_natural_persons",
+      "expected": true,
+      "condition": null,
+      "note": "the exception applies; the fact stays, v11 lines 381 to 388"
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "18",
+      "paragraph": "after (45)",
+      "example": "Obviousness exception not met: \"An AI-powered robotic companion pet\"; \"AI systems embedded in immersive environments (e.g. virtual or augmented reality) using realistic avatars or voices resembling humans\"; \"AI chatbots embedded in online platforms or assistance support tools (helpdesks)\"",
+      "fact": "interacts_with_natural_persons",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "18",
+      "paragraph": "point (48)",
+      "example": "\"e.g. AI-undercover agent, AI systems used under human control of investigators for online investigations or communication with persons who may be involved in criminal activities\"",
+      "fact": "interacts_with_natural_persons",
+      "expected": true,
+      "condition": null,
+      "note": "law enforcement exception; the fact stays"
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "19",
+      "paragraph": "after (49)",
+      "example": "Not exempted: \"AI-enabled police chatbots deployed on official police websites or mobile applications that allow individuals to report criminal offences or complaints\"; \"AI-powered telephone hotlines operated by the police\"; \"AI-assisted fraud reporting hotlines or digital portals\"; \"Virtual assistants used for witness statement collection\"",
+      "fact": "interacts_with_natural_persons",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "21",
+      "paragraph": "point (58)",
+      "example": "\"such as generating a synthetic image or a song\"",
+      "fact": "generates_synthetic_content",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "21",
+      "paragraph": "point (59)",
+      "example": "\"an existing image or a voice recording that is manipulated by an AI system in accordance with human instructions\"; \"Content that is mixed with human-created material also qualifies as synthetic content\"",
+      "fact": "generates_synthetic_content",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "22",
+      "paragraph": "point (61)",
+      "example": "\"AI systems generating or manipulating 3-D images, 3-D videos and 3-D audio, as well as virtual, augmented or mixed reality, fall within the scope\"",
+      "fact": "generates_synthetic_content",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "22",
+      "paragraph": "point (62)",
+      "example": "\"Digital twins that provide a virtual replica of persons, physical objects or systems ... also fall within the scope ... if they are AI generated or manipulated and take the form of audio, image, video or text\"",
+      "fact": "generates_synthetic_content",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "22",
+      "paragraph": "point (63)",
+      "example": "AI agent action whose output is \"AI-generated or manipulated content perceptible by natural persons\" is in scope",
+      "fact": "generates_synthetic_content",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "22",
+      "paragraph": "point (63)",
+      "example": "\"intermediate processing steps such as reasoning and chain of thought\" and \"a web request or browser action\" are not",
+      "fact": "generates_synthetic_content",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "22",
+      "paragraph": "point (64)",
+      "example": "\"for example a rendered frame, falls outside the scope\"",
+      "fact": "generates_synthetic_content",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "23",
+      "paragraph": "point (65)",
+      "example": "\"music playlists or other recommender systems that only select or rank existing content\" and \"AI systems used in internal analytical processes that extract and structure data, but do not summarise it\"",
+      "fact": "generates_synthetic_content",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "23",
+      "paragraph": "point (66)",
+      "example": "\"consumption recorded by AI-enabled smart meters, grid frequency and voltage measurements; and recording of GPS location data from vehicles\"",
+      "fact": "generates_synthetic_content",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "23",
+      "paragraph": "point (68)",
+      "example": "\"single words, image captions, alt-text, UI labels and icon-scale graphics, image captions and other data labels\"; source code including \"SQL\", \"YAML\", \"JSON\", \"configuration schemas, scripts\"; \"agent-to-agent communication, anti-spam signals\"; \"Outputs that are only used in closed loop environments in industrial and product development workflows\"",
+      "fact": "generates_synthetic_content",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "28 to 29",
+      "paragraph": "after (92)",
+      "example": "Standard editing exception: \"Grammar correction and spellchecking ... AI-generated translations of text\"; \"Formatting, format conversions, technical compression, noise reduction\"; \"Minor cropping\"; \"Removal of dust spots\"; \"Rescaling of a video clip\"; \"Pixel filling for aspect ratio adaptation\"; \"Medical image technical processing or reconstruction\"; \"Transcriptions of conversations\"",
+      "fact": "generates_synthetic_content",
+      "expected": true,
+      "condition": null,
+      "note": "exception applies; the fact stays, v11 line 388"
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "29",
+      "paragraph": "after (92)",
+      "example": "Changes that require marking: \"AI-generated summaries of text; paraphrasing or rewriting text that changes style, structure and meaning\"; \"Removal, replacement or insertion of objects or persons\"; \"face replacement\"; \"Synthesis of realistic speech in a specific person's voice\"; \"Creation of composite images or video clips\"",
+      "fact": "generates_synthetic_content",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "31",
+      "paragraph": "point (104)",
+      "example": "\"age or gender classification based on biometric data\"",
+      "fact": "biometric_categorisation_system",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "32",
+      "paragraph": "after (107)",
+      "example": "\"indicating that the player's face is recorded, capturing their emotions\"",
+      "fact": "emotion_recognition",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "32",
+      "paragraph": "after (107)",
+      "example": "\"visitors' facial images are captured when entering the room to assign them to a specific age group\"",
+      "fact": "biometric_categorisation_system",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "36",
+      "paragraph": "after (116)",
+      "example": "Deep fakes: \"AI-manipulated image of a scene involving two real professional footballers\"; \"AI-generated audio involving voice cloning of a newspaper podcast's regular presenters\"; \"AI-generated video of an individual resembling a politician\"; \"AI-generated depiction of a celebrity influencer in an advertising or promotional context\"; \"a realistic synthetic avatar of a company CEO\"; \"An AI-generated image of a product in advertisement or packaging that can ... mislead as to the actual product appearance\"",
+      "fact": "generates_deep_fake",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "36",
+      "paragraph": "after (116)",
+      "example": "Not deep fakes: \"a sphinx flying over the Eiffel Tower\"; \"mice arguing in human language\"; \"AI voice replication for fictional characters ... when there is no deception\"; \"AI-manipulated radio broadcast adjusting technical audio parameters\"; \"AI-generated cartoon of a pre-existing image depicting a historical event\"; \"an AI-manipulated background animation that shows how the glaciers retreated\"; \"AI-generated fictitious environments ... in video games\"; \"real existing actors (not manipulated by AI) are playing against an AI-generated background\"; \"A real product (e.g., a car) shown in an advertisement against an AI-generated background\" when not misleading",
+      "fact": "generates_deep_fake",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "39",
+      "paragraph": "after (124)",
+      "example": "Deep fakes in evidently artistic works: \"movies (or movie trailers) featuring ... de-aged, existing actors or digital replicas of dead actors\"; \"AI-generated music ... resembling the individual style of existing artists\"; \"AI-manipulated image of an existing politician ... clearly meant to criticise in a humorous manner\"; \"AI-generated gaming imagery involving deep fake simulations of real, existing persons\"",
+      "fact": "generates_deep_fake",
+      "expected": true,
+      "condition": null,
+      "note": "attenuated duty, v11 lines 463 to 465"
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "39",
+      "paragraph": "after (124)",
+      "example": "Deep fakes that are not artistic works: \"AI-manipulated video in the style of a teleshopping channel\"; \"AI-generated image of celebrities implying their involvement in activities that never happened\"; \"a realistic synthetic influencer testing out a sponsored real product\"; \"AI-generated video depicting realistic, holocaust scenes being shared on publicly available social media platforms\"",
+      "fact": "generates_deep_fake",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "39",
+      "paragraph": "point (125)",
+      "example": "\"an AI-generated video simulating events that never happened\" authorised by law to detect, prevent, investigate or prosecute criminal offences",
+      "fact": "generates_deep_fake",
+      "expected": false,
+      "condition": null,
+      "note": "v11 lines 462 to 463"
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "42",
+      "paragraph": "after (131)",
+      "example": "Public interest text: \"AI-generated summary of a human-authored article on a newspaper's website discussing a recent decision by a town council\"; \"AI-manipulated parts of a lifestyle-website article comparing the effects of various diets\"; \"AI-manipulated corporate reports published on a listed company's website containing investor information\"; \"AI-generated message on a meteorological institute's social media profile warning citizens about stormy weather\"",
+      "fact": "generates_public_interest_text",
+      "expected": true,
+      "condition": "unless under human review",
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "42 and 43",
+      "paragraph": "after (131)",
+      "example": "Not public interest text: \"AI-generated fantasy novels\"; \"AI-manipulated text that is part of a company's advertisement or product descriptions\"; \"News summary generated by a chatbot that is only available to the user that prompted the chatbot\"; \"AI-manipulated text by a consultant for a client advice regarding measures to be taken for regulatory compliance\"",
+      "fact": "generates_public_interest_text",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "44",
+      "paragraph": "after (138)",
+      "example": "Under human review with editorial responsibility: \"An AI-manipulated article in a newspaper or AI-generated summary of an article that has been subject to editorial control\"; \"An AI-manipulated academic blog which has undergone internal peer review\"; \"AI-generated public safety warnings approved by a public official\"; \"AI-generated sustainability reports ... having undergone human review\"; \"AI-supported translation of a human-written article whereby the translation has undergone human review\"",
+      "fact": "generates_public_interest_text",
+      "expected": false,
+      "condition": null,
+      "note": "v11 lines 471 to 475"
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "45",
+      "paragraph": "after (138)",
+      "example": "Not under review: \"A website where AI-generated articles on Union policy are posted without any deliberate human review\"; \"AI-generated articles that are reviewed and edited by another AI system and where a human editor performs a mere superficial, grammatical check\"; \"An AI-generated, self-published book on climate change ... that has not undergone any review\"",
+      "fact": "generates_public_interest_text",
+      "expected": true,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "45",
+      "paragraph": "point (139)",
+      "example": "\"an AI-generated police warning regarding a terrorist threat published on social media\" authorised by law",
+      "fact": "generates_public_interest_text",
+      "expected": false,
+      "condition": null,
+      "note": null
+    }
+  ]
+}

@@ -144,16 +144,17 @@ def test_facts_elicited_by_an_earlier_prompt_are_refused_even_when_they_fit_the_
     # B185 Task 8: facts elicited by v9, B184's prompt of record, are refused
     # too once v10 is the prompt of record. B187 Task 1: facts elicited by
     # v10, B185's prompt of record, are refused too once v11 is the prompt of
-    # record.
+    # record. B191 Task 1: facts elicited by v11, B187's prompt of record, are
+    # refused too once v12 is the prompt of record.
     items = [VALID, _elicited("bench:scenario:1", "v8"), _elicited("bench:scenario:2", "v7"),
              _elicited("bench:scenario:4", "v9"), _elicited("bench:scenario:5", "v10"),
-             _elicited("bench:scenario:3", DEFAULT_PROMPT_VERSION)]
+             _elicited("bench:scenario:6", "v11"), _elicited("bench:scenario:3", DEFAULT_PROMPT_VERSION)]
     message = runner.stored_facts_refusal(items, SCHEMA)
     assert message is not None
-    assert "4 item(s)" in message and "bench:scenario:1" in message and "bench:scenario:2" in message
-    assert "bench:scenario:4" in message and "bench:scenario:5" in message
+    assert "5 item(s)" in message and "bench:scenario:1" in message and "bench:scenario:2" in message
+    assert "bench:scenario:4" in message and "bench:scenario:5" in message and "bench:scenario:6" in message
     assert "bench:scenario:3" not in message and "gold:cls-x" not in message
-    assert "v10, v7, v8, v9" in message and "the prompt of record, v11" in message
+    assert "v10, v11, v7, v8, v9" in message and "the prompt of record, v12" in message
 
 
 def test_facts_elicited_by_the_prompt_of_record_and_hand_made_items_pass(runner):  # noqa: F811

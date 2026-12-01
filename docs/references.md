@@ -2195,6 +2195,11 @@ the prohibitions of Article 5, found by the search for labelled data and precede
 Jose, 2026-11-27: "Approval of the 31 staged sources on testing elicitation. Also
 approved". Note written 2026-11-27 (../thesis/refs/notes/ADD-148.md).
 
+Added 2026-12-01 (B191): as of 2026-12-01 elicit_features v12 (prompts/elicit_features/v12.md)
+and DEC-35 (docs/architecture.md) cite it, so the words above "Grounds: no paper yet" are of
+their day: the Article 5 facts of the prompt follow its reading of each prohibition, and its
+examples are records of eval/gold/guideline_examples.json, with their printed pages.
+
 **[ADD-149]** OFF. "Results Report. First Pilot of the Spanish Artificial Intelligence
 Sandbox", Directorate-General for Artificial Intelligence (Secretariat of State for
 Digitalisation and Artificial Intelligence), version 1, September 2026, NIPO 230260497,
@@ -2501,6 +2506,8 @@ and DEC-34 (docs/architecture.md) cite it, so the sentence above "No prompt or d
 cites it yet" is of its day; sections 4.1.1 (point (58), the content generation sentence the
 prompt quotes) and 4.1.3 (points (65) and (68), the cases outside generates_synthetic_content)
 were also read for the prompt's passage (the note's quotes q7 and q14 to q18).
+Added 2026-12-01 (B191): elicit_features v12 and DEC-35 cite it too, for the Article 50(1),
+50(2) and 50(4) facts, and its examples are records of eval/gold/guideline_examples.json.
 
 **[ADD-172]** PEER. "Large Language Models' Trustworthiness in the Light of the EU AI
 Act: A Systematic Mapping Study", Billah, Hamjaya, Shiralizade, Singh, Inam, Applied

@@ -470,7 +470,8 @@ def test_elicit_returns_a_proposal_envelope(client, fake_models):
     # B184: to v9 (DEC-32).
     # B185: to v10 (DEC-33).
     # B187: to v11 (DEC-34).
-    assert answer["prompt"]["version"] == "v11"
+    # B191: to v12 (DEC-35).
+    assert answer["prompt"]["version"] == "v12"
     assert re.fullmatch(r"[0-9a-f]{64}", answer["prompt"]["template_sha256"])
     served = client.app.state.served.dump["build"]["build_id"]
     assert answer["prompt"]["graph_version"] == served == env["graph_version"]

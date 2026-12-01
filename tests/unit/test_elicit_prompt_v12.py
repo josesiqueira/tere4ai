@@ -1,0 +1,475 @@
+"""Prompt v12 of elicit_features, the prompt of record (B191 Task 1, DEC-35).
+
+v12 is v11 checked fact by fact: every flag of the schema states when it is
+true, when it is false and when it is left out, and the three readings Jose
+settled on card B190 are written in: a fact is answered false, quoting the
+scope, where the stated scope plainly excludes the practice or the use
+(rule 2); a tool that takes one input and returns one result does not
+interact in the sense of Article 50(1) unless the description shows a
+conversational exchange; the Article 5 facts follow the Commission's
+guidelines on prohibited AI practices (ADD-148). The Article 50 facts keep
+the reading of the Commission's guidelines on Article 50 (ADD-171). v11 stays
+byte for byte as the prompt of B187's record.
+
+The examples of the two guidelines are kept in eval/gold/guideline_examples.json,
+one record per example and fact, checked here for form only; no script that
+calls a model reads them in this change.
+
+Offline only: the repository's dump, FakeClient replies, no model and no
+network.
+
+@implements: DEC-35
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from pathlib import Path
+
+import pytest
+from tests.unit.test_elicit_prompt_v9 import SCHEMA_QUOTE_EXCEPTIONS, _schema_quote_gaps
+from tests.unit.test_elicit_prompt_v10 import _misplaced_quotations
+
+from tere4ai.elicit_features import elicit
+from tere4ai.elicit_features.elicitor import DEFAULT_PROMPT_VERSION, SNAPSHOTS_DIR, render_prompt
+from tere4ai.elicit_features.provisions import PLACEHOLDER_RE, fact_provisions, render_template
+from tere4ai.extract_norms.model_clients import FakeClient
+
+ROOT = Path(__file__).resolve().parents[2]
+PROMPTS = ROOT / "prompts" / "elicit_features"
+V12_PATH = PROMPTS / "v12.md"
+V12 = V12_PATH.read_text(encoding="utf-8") if V12_PATH.is_file() else ""
+V11 = (PROMPTS / "v11.md").read_text(encoding="utf-8")
+SCHEMA = json.loads((ROOT / "schema" / "json_schemas" / "system_features.schema.json").read_text(encoding="utf-8"))
+FLAG_SPECS = SCHEMA["properties"]["flags"]["properties"]
+SCHEMA_FLAGS = list(FLAG_SPECS)
+DUMP_PATH = ROOT / "data" / "graph_dumps" / "layer1.json"
+EXAMPLES_PATH = ROOT / "eval" / "gold" / "guideline_examples.json"
+
+# B191 Task 1: v12 is the prompt of record; v11 is kept byte for byte as the
+# prompt of B187's record (the sha256 of the file at 5eafadf).
+V11_SHA256 = "54711ea5381272e5644f6b8e10e36b23882e210e9079e211287ce517bbd99656"
+
+# The ten Article 5 practice facts rule 2 answers from the stated scope, and
+# the 25 listed uses of Annex III (the schema's x-annex-iii-use).
+PRACTICES = (
+    "subliminal_or_manipulative", "exploits_vulnerabilities", "generates_nonconsensual_intimate_material",
+    "generates_csam", "social_scoring", "predictive_policing_profiling", "facial_image_scraping",
+    "emotion_recognition_workplace_or_education", "biometric_categorisation", "real_time_remote_biometric_public",
+)
+LISTED_USES = tuple(name for name, spec in FLAG_SPECS.items() if "x-annex-iii-use" in spec)
+# The exculpating and qualifying facts of Article 5 (lines "never from the
+# stated scope alone").
+QUALIFYING = (
+    "causes_significant_harm", "social_score_detrimental_treatment", "supports_human_assessment_on_verifiable_facts",
+    "emotion_recognition_medical_or_safety", "biometric_categorisation_lawful_or_law_enforcement",
+    "law_enforcement_purpose", "rtrb_strictly_necessary_authorised",
+)
+# The Article 6 facts the prompt prints under its heading "### Article 6 facts".
+ARTICLE_6_FACTS = (
+    "narrow_procedural_task", "improves_previous_human_activity",
+    "detects_patterns_without_replacing_human_assessment", "preparatory_task", "profiling_of_natural_persons",
+    "annex_i_covered_product", "annex_i_section_b_legislation", "third_party_conformity_assessment_required",
+)
+
+
+@pytest.fixture(scope="module")
+def dump() -> dict:
+    if not DUMP_PATH.is_file():
+        pytest.skip("layer1.json dump not built")
+    return json.loads(DUMP_PATH.read_text(encoding="utf-8"))
+
+
+def _flat(text: str) -> str:
+    return " ".join(text.split())
+
+
+# The prompt of record ------------------------------------------------------------
+
+def test_v12_is_the_prompt_of_record():
+    assert V12, "prompts/elicit_features/v12.md is missing"
+    assert DEFAULT_PROMPT_VERSION == "v12"
+
+
+def test_v11_is_kept_byte_for_byte():
+    assert hashlib.sha256((PROMPTS / "v11.md").read_bytes()).hexdigest() == V11_SHA256
+
+
+def test_v12_renders_over_the_build_with_every_provision_resolved(dump):
+    system, record = render_prompt(dump, SNAPSHOTS_DIR, "v12")
+    assert record["version"] == "v12" and "{{provision:" not in system
+    assert record["template_sha256"] == hashlib.sha256(V12.encode("utf-8")).hexdigest()
+    # The default renders v12.
+    assert render_prompt(dump, SNAPSHOTS_DIR)[1]["version"] == "v12"
+
+
+def test_v12_renders_no_deleted_provision_and_only_the_tables_nodes(dump):
+    rendered, provisions = render_template(V12, dump, SNAPSHOTS_DIR)
+    assert "Deleted by" not in rendered
+    table_ids = {n for nodes in fact_provisions(V12).values() for n in nodes}
+    assert {p["node_id"] for p in provisions} == table_ids == set(PLACEHOLDER_RE.findall(V12))
+
+
+def test_v12_has_the_same_provision_table_as_v11():
+    # No provision is added or removed: the edits are the prompt's own words.
+    assert fact_provisions(V12) == fact_provisions(V11)
+
+
+def test_v12_every_schema_flag_has_a_provision():
+    table = fact_provisions(V12)
+    assert [name for name in SCHEMA_FLAGS if not table.get(f"flags.{name}")] == []
+
+
+def test_v12_names_every_schema_flag_and_only_those():
+    named = set(re.findall(r"flags\.([a-z0-9_]+)", V12))
+    assert named == set(SCHEMA_FLAGS)
+
+
+def test_v12_names_every_schema_flag_in_its_prose_too():
+    # Every flag is named by its own name in the prompt's text outside the
+    # list at the top, so each has words stating when it is answered.
+    body = V12[V12.index("Rules, all binding:"):]
+    assert [name for name in SCHEMA_FLAGS if not re.search(rf"(?<![a-z_.]){name}(?![a-z_])", body)] == []
+
+
+def test_v12_has_no_em_or_en_dash():
+    assert chr(0x2014) not in V12
+    assert chr(0x2013) not in V12
+
+
+def test_v12_keeps_the_prompts_line_width():
+    # Every line v12 adds to v11 stays within the width v11's prose uses (77
+    # characters), but the example's description and reply, one line each.
+    old = set(V11.splitlines())
+    long = [line for line in V12.splitlines()
+            if line not in old and len(line) > 77 and not line.startswith(("{", "A chatbot on our bank"))]
+    assert long == []
+
+
+def test_v12_attaches_to_each_fact_every_unit_its_schema_description_quotes(dump):
+    gaps, used = _schema_quote_gaps(V12, dump, facts=SCHEMA_FLAGS)
+    assert gaps == []
+    assert used == set(SCHEMA_QUOTE_EXCEPTIONS), "an exception no longer applies"
+
+
+# Every passage in double quotes in the section of facts and provisions that is
+# not the text of a unit its own group attaches, with what it is (a word such
+# as "remote", "existing" or "published" is in its group's unit and passes). The Act's
+# passages among them are checked against the build in the test below; the
+# guidelines' passages were copied from the held texts by the readers of B191
+# (ADD-148: the Commission's guidelines on prohibited AI practices; ADD-171:
+# the Commission's guidelines on Article 50).
+NOT_THE_GROUPS_UNITS = [
+    ("flags.subliminal_or_manipulative, flags.causes_significant_harm",
+     "significant adverse impacts on physical, psychological health or financial and economic interests of "
+     "persons and groups of persons", "ADD-148, p. 28, paragraph 91"),
+    ("flags.predictive_policing_profiling, flags.profiling_of_natural_persons",
+     "any form of automated processing of personal data consisting of the use of personal data to evaluate "
+     "certain personal aspects relating to a natural person", "ADD-148, p. 64, footnote 135"),
+    ("flags.emotion_recognition",
+     "solely used for non-safety related aspects of user assistance, performance optimisation, service "
+     "efficiency, automation or convenience or quality control", "the Act, Article 6(1a)"),
+    ("flags.third_party_conformity_assessment_required", "conformity assessment body",
+     "the Act, the definition of a conformity assessment body"),
+    ("flags.third_party_conformity_assessment_required", "performs third-party conformity assessment activities",
+     "the Act, the definition of a conformity assessment body"),
+    ("flags.third_party_conformity_assessment_required",
+     "Interaction entails the capability of a bidirectional exchange of information or actions between natural "
+     "persons and the AI system with a genuine conversational or responsive character.", "ADD-171, point (30)(ii)"),
+    ("flags.third_party_conformity_assessment_required",
+     "The interaction may be a one-time exchange (e.g. single prompt followed with a single reply)",
+     "ADD-171, point (30)(ii)"),
+    ("flags.third_party_conformity_assessment_required", "a genuine conversational or responsive character",
+     "ADD-171, point (30)(ii)"),
+    ("flags.third_party_conformity_assessment_required",
+     "Content generation refers to the generation of synthetic material by the AI system (e.g. based on a human "
+     "prompt), such as generating a synthetic image or a song.", "ADD-171, point (58)"),
+    ("flags.third_party_conformity_assessment_required", "AI-generated summaries of text",
+     "ADD-171, after point (92)"),
+    ("flags.third_party_conformity_assessment_required", "extract and structure data, but do not summarise it",
+     "ADD-171, point (65)"),
+    ("flags.third_party_conformity_assessment_required",
+     "merely reproduces existing content or enables the presentation or arrangement of already existing content",
+     "ADD-171, point (65)"),
+    ("flags.third_party_conformity_assessment_required", "based on simple data processing", "ADD-171, point (64)"),
+    ("flags.third_party_conformity_assessment_required",
+     "single words, image captions, alt-text, UI labels and icon-scale graphics", "ADD-171, point (68)"),
+    ("flags.generates_deep_fake", "defy the laws of nature or physics", "ADD-171, point (113)(ii)"),
+    ("flags.generates_deep_fake", "humans flying without mechanical aids, dragons, or elephants driving cars",
+     "ADD-171, point (113)(ii)"),
+    ("flags.generates_public_interest_text",
+     "News summary generated by a chatbot that is only available to the user that prompted the chatbot",
+     "ADD-171, p. 42"),
+    ("flags.generates_public_interest_text", "organisation-internal texts or communications",
+     "ADD-171, point (131)(i)"),
+]
+
+
+def test_the_quotations_that_are_not_the_groups_units_are_the_listed_ones(dump):
+    quoted, misplaced = _misplaced_quotations(V12, dump)
+    assert quoted
+    assert [(g, _flat(p)) for g, p in misplaced] == [(g, p) for g, p, _what in NOT_THE_GROUPS_UNITS]
+
+
+def test_the_acts_passages_quoted_outside_their_group_are_the_acts_text(dump):
+    from tests.unit.test_features_schema_descriptions import _normalised
+
+    texts = {n["id"]: _normalised(n.get("text") or "") for n in dump["nodes"]
+             if n.get("type") != "UnitVersion" and n.get("text")}
+    node_of = {"the Act, Article 6(1a)": "eu-ai-act:article-6:paragraph-1a",
+               "the Act, the definition of a conformity assessment body":
+                   "eu-ai-act:definition:conformity-assessment-body"}
+    acts = [(passage, node_of[what]) for _group, passage, what in NOT_THE_GROUPS_UNITS if what in node_of]
+    assert len(acts) == 3
+    for passage, node in acts:
+        assert _normalised(passage) in texts[node], passage
+
+
+# The three readings of B190 and the Article 5 edits, sentence by sentence ---------
+
+SENTENCES = {
+    # Rule 2 (reader 1 edit A, Jose's "1. a").
+    "rule 2: the scope rule": (
+        "The stated scope rules out a fact when it plainly excludes it: answer false each Article 5 practice "
+        "(subliminal_or_manipulative, exploits_vulnerabilities, generates_nonconsensual_intimate_material, "
+        "generates_csam, social_scoring, predictive_policing_profiling, facial_image_scraping, "
+        "emotion_recognition_workplace_or_education, biometric_categorisation, real_time_remote_biometric_public), "
+        "each listed use under the headings Annex III point 1 to point 8, and annex_i_covered_product, when the "
+        "practice or use needs persons, data or a decision that the description's account of what the system does "
+        "leaves no room for."),
+    "rule 2: the example": (
+        'Example: "AI that provides weather forecasts for cities" uses no data about persons and decides nothing '
+        "about them, so every practice and listed use is false."),
+    "rule 2: the chatbot caution": (
+        "a chatbot or an assistant may deploy manipulative techniques, so subliminal_or_manipulative and "
+        "exploits_vulnerabilities stay out unless the text settles them."),
+    "rule 2: never a qualifying fact": "Never answer an exculpating or qualifying fact from the scope alone.",
+    "edit B": "a stated scope that plainly excludes the provision decides against it (rule 2).",
+    # The form tool (reader 2 edit G, Jose's "2. a").
+    "Article 50(1): the form tool": (
+        "This prompt reads \"a genuine conversational or responsive character\" so that a tool that takes one "
+        "input through a form, a selection or an upload and returns one result does not interact unless the "
+        "description shows such an exchange: answer it false, as the guidelines answer recommender systems and "
+        "single-turn route-planning tools."),
+    "Article 50(1): edit H": (
+        "or who only enters or selects one input and receives one result, the fact is false."),
+    # The Article 5 edits (reader 1 edits C to Q, Jose's "3. yes").
+    "edit C": "nor is one that identifies only persons who step up to a sensor to gain access to a service",
+    "edit D": (
+        "real_time_remote_biometric_public: false when the text states that the identification runs afterwards "
+        "on recorded footage"),
+    "edit E": "False when the text states that a private party uses the system for its own ends",
+    "edit F": "False when the text states a use for any other objective",
+    "edit G": "Categorising by clothes, accessories or social media activity is not on the basis of biometric data",
+    "edit H": "Set it false when the text states another purpose for the categorisation",
+    "edit I": "emotion_recognition: false when the text states that the system infers emotions from text alone",
+    "edit J": "Customers, callers, shoppers, guests and commuters are outside (false)",
+    "edit K": "safety means protecting life and health: false for monitoring wellbeing",
+    "edit L": (
+        "Set each exculpating or qualifying fact from what the text states, true or false, as its line below "
+        "says, and omit it when the text states neither; never answer one from the stated scope alone (rule 2)."),
+    "edit M: the technique": "subliminal_or_manipulative: true when the text describes stimuli the person cannot perceive",
+    "edit M: the harm": "Omit it when the text names only the commercial aim (a purchase, a subscription, engagement).",
+    "edit M: the vulnerability": "exploits_vulnerabilities: true only for a vulnerability due to age",
+    "edit N: the score": "social_scoring: true when the system scores, ranks or labels persons",
+    "edit N: the treatment": "Omit it otherwise.",
+    "edit O: the place": "predictive_policing_profiling: false when the system predicts crime by place",
+    "edit O: the system's own assessment": (
+        "Set false when the text states that the system itself makes the risk assessment from profiling or "
+        "personality traits"),
+    "edit P": "in the words the Commission's guidelines on prohibited AI practices quote",
+    "edit Q": "facial_image_scraping: false when the images come from a source other than the internet or CCTV footage",
+    # Ruling R2: reader 1's held-back sentence on point (d) and private parties.
+    "ruling R2": (
+        "False when a private party assesses persons for its own business and is neither entrusted by law, "
+        "acting on behalf of a law enforcement authority, nor under a legal duty to assess the risk of criminal "
+        "offences (as the Commission's guidelines on prohibited AI practices read point (d))."),
+    # Reader 2's other edits.
+    "reader 2 edit A": "A listed-use fact is also false where the description plainly states that a condition",
+    "reader 2 edit B": "a system the point's exception names is false for this fact.",
+    "reader 2 edit C": "critical_infrastructure_safety and medical_or_safety_component are false for a system",
+    "reader 2 edit D": "for any other system leave them out.",
+    "reader 2 edit E": "unless rule 2 answers it false from the stated scope.",
+    "reader 2 edit F": "third_party_conformity_assessment_required: true where the description says the product",
+    "reader 2 edit I": "A summary, paraphrase or rewrite the system produces is true",
+    "reader 2 edit J": "It is false for a system whose output is text only",
+    "reader 2 edit K": "It is false where the text is shown only to the person who asked for it",
+}
+
+
+@pytest.mark.parametrize("name", list(SENTENCES))
+def test_v12_carries_the_sentence(name):
+    assert SENTENCES[name] in _flat(V12), name
+
+
+def test_the_held_back_sentence_follows_the_place_sentence():
+    flat = _flat(V12)
+    place = flat.index(SENTENCES["edit O: the place"])
+    assert place < flat.index(SENTENCES["ruling R2"]) < flat.index("supports_human_assessment_on_verifiable_facts: the exception")
+
+
+def test_profiling_has_one_false_case_and_it_is_scoped_by_the_article_6_facts():
+    # Edit P (Article 5(1)(d)) and reader 2's edit D (Article 6(3)) agree:
+    # the false case holds where the Article 6 facts say the fact matters.
+    flat = _flat(V12)
+    assert ("Where the Article 6 facts below say this fact matters, it is false when the system evaluates no "
+            "person (only things, places or companies).") in flat
+    assert "\". False when the system evaluates no person" not in flat
+
+
+def test_old_contradicting_sentences_are_gone():
+    flat = _flat(V12)
+    assert "When in doubt, OMIT the flag entirely." not in flat.replace(
+        "For every other fact, when in doubt, OMIT the flag entirely.", "")
+    assert "Set the exculpating facts ONLY on clear textual support" not in flat
+    assert "(do not set it for those)" not in flat
+    assert "A person gives the system input (text, voice, an action)" not in flat
+
+
+# The closing example ---------------------------------------------------------------
+
+def _example() -> tuple[str, str, dict]:
+    output = V12[V12.index("## Output"):]
+    lead = output[output.index("Example."):output.index("```text")]
+    description = re.search(r"```text\n(.*?)\n```", output, re.S).group(1)
+    reply = json.loads(re.search(r"```json\n(.*?)\n```", output, re.S).group(1))
+    return _flat(lead), description, reply
+
+
+def test_the_example_leaves_out_the_two_practices_a_chatbot_does_not_exclude():
+    # Ruling R1: subliminal_or_manipulative and exploits_vulnerabilities are
+    # left out of the reply and its quotes, and the lead says why in one
+    # sentence.
+    lead, _description, reply = _example()
+    for flag in ("subliminal_or_manipulative", "exploits_vulnerabilities"):
+        assert flag not in reply["features"]["flags"]
+        assert f"flags.{flag}" not in reply["quotes"]
+    assert ("every Article 5 practice but subliminal_or_manipulative and exploits_vulnerabilities, which are left "
+            "out because a chatbot's scope does not plainly exclude them (rule 2).") in lead
+
+
+def test_the_example_lead_lists_what_the_reply_answers_false_and_leaves_out():
+    lead, _description, reply = _example()
+    flags = reply["features"]["flags"]
+    false = {name for name, value in flags.items() if value is False}
+    other_50 = {"biometric_categorisation_system", "generates_deep_fake", "generates_public_interest_text"}
+    excluded = (set(PRACTICES) - {"subliminal_or_manipulative", "exploits_vulnerabilities"}) | set(LISTED_USES) | {
+        "annex_i_covered_product"}
+    assert false == excluded | other_50 | {"generates_synthetic_content"}
+    assert {name for name, value in flags.items() if value is True} == {"interacts_with_natural_persons"}
+    left_out = set(SCHEMA_FLAGS) - set(flags)
+    assert left_out == ({"subliminal_or_manipulative", "exploits_vulnerabilities", "medical_or_safety_component"}
+                        | set(QUALIFYING) | (set(ARTICLE_6_FACTS) - {"annex_i_covered_product"}))
+    assert set(reply["features"]) == {"purposes", "flags"}
+    for words in ("every Annex III listed use", "a product Annex I covers", "biometric_categorisation_system",
+                  "generates_deep_fake", "generates_public_interest_text", "It keeps purposes and leaves out the "
+                  "other fields, domain included", "every exculpating or qualifying fact of Article 5 "
+                  "(causes_significant_harm among them), medical_or_safety_component and the Article 6 facts other "
+                  "than annex_i_covered_product", "interacts_with_natural_persons true",
+                  "generates_synthetic_content false"):
+        assert words in lead, words
+
+
+def test_the_example_passes_the_servers_cleaning_and_quote_check_with_nothing_dropped(dump):
+    _lead, description, reply = _example()
+    fake = FakeClient({description[:30]: json.dumps(reply)})
+    result = elicit(description, fake, dump=dump, snapshots_dir=SNAPSHOTS_DIR)
+    assert result.prompt["version"] == "v12"
+    assert result.dropped == []
+    assert {key: value for key, value in result.features.items() if key != "description"} == reply["features"]
+    assert set(result.quotes) == set(reply["quotes"])
+
+
+def test_the_example_is_valid_against_the_schema_and_classifies_as_limited_risk(dump):
+    from jsonschema import Draft202012Validator
+
+    from tere4ai.mcp_server.classify import classify_ai_system
+
+    _lead, description, reply = _example()
+    features = {"description": description, **reply["features"]}
+    assert list(Draft202012Validator(SCHEMA).iter_errors(features)) == []
+    for path, quote in reply["quotes"].items():
+        assert len(quote.split()) >= 3 and quote in description, path
+    answer = classify_ai_system(features, dump)["answer"]
+    assert answer["fact_conflicts"] == [] and answer["risk_category"] == "limited_risk"
+
+
+# The weather example of rule 2, through the elicitor (mock model answers only) -----
+
+WEATHER = "AI that provides weather forecasts for cities"
+
+
+def test_a_weather_service_answered_as_rule_2_directs_is_kept_whole_and_is_minimal_risk(dump):
+    from tere4ai.mcp_server.classify import classify_ai_system
+
+    flags = {name: False for name in (*PRACTICES, *LISTED_USES, "annex_i_covered_product")}
+    reply = {"features": {"flags": flags}, "quotes": {f"flags.{name}": WEATHER for name in flags}}
+    fake = FakeClient({WEATHER[:30]: json.dumps(reply)})
+    result = elicit(WEATHER, fake, dump=dump, snapshots_dir=SNAPSHOTS_DIR)
+    assert result.prompt["version"] == "v12"
+    assert SENTENCES["rule 2: never a qualifying fact"] in _flat(fake.calls[0][0])
+    assert result.dropped == []
+    assert result.features["flags"] == flags
+    answer = classify_ai_system({"description": WEATHER, **result.features}, dump)["answer"]
+    assert answer["risk_category"] == "minimal_risk"
+
+
+# The examples of the two guidelines (ruling R4) --------------------------------------
+
+def _examples() -> dict:
+    return json.loads(EXAMPLES_PATH.read_text(encoding="utf-8"))
+
+
+def test_the_examples_file_is_valid():
+    data = _examples()
+    records = data["records"]
+    assert records
+    keys = {"guideline", "page", "paragraph", "example", "fact", "expected", "condition", "note"}
+    for index, record in enumerate(records):
+        assert set(record) == keys, index
+        assert record["guideline"] in ("ADD-148", "ADD-171"), index
+        assert record["guideline"] in data["guidelines"], index
+        assert isinstance(record["page"], str) and record["page"].strip(), index
+        assert isinstance(record["paragraph"], str) and record["paragraph"].strip(), index
+        assert isinstance(record["example"], str) and record["example"].strip(), index
+        assert record["fact"] in FLAG_SPECS, (index, record["fact"])
+        assert isinstance(record["expected"], bool), index
+        for field in ("condition", "note"):
+            assert record[field] is None or (isinstance(record[field], str) and record[field].strip()), index
+        assert chr(0x2014) not in json.dumps(record, ensure_ascii=False), index
+
+
+def test_the_examples_file_holds_both_guidelines_and_marks_the_conditional_records():
+    records = _examples()["records"]
+    assert {r["guideline"] for r in records} == {"ADD-148", "ADD-171"}
+    conditional = [r for r in records if r["condition"] is not None]
+    assert conditional and len(conditional) < len(records)
+    # "true only with that danger": kept, marked, outside an unconditional check.
+    danger = [r for r in records if r["fact"] == "emotion_recognition_medical_or_safety"
+              and r["condition"] == "only with that danger"]
+    assert len(danger) == 1 and danger[0]["expected"] is True
+
+
+def test_a_row_that_names_several_facts_is_one_record_per_fact():
+    records = _examples()["records"]
+    tax = [r for r in records
+           if "National tax authorities use an AI predictive tool to review all taxpayers" in r["example"]]
+    assert sorted((r["fact"], r["expected"]) for r in tax) == [
+        ("predictive_policing_profiling", True), ("social_score_detrimental_treatment", True),
+        ("social_scoring", True), ("supports_human_assessment_on_verifiable_facts", False)]
+
+
+# The elicitor under the default version (mock model answers only) ----------------
+
+def test_a_form_tool_comes_out_of_elicit_with_interaction_false(dump):
+    description = ("A tip calculator for a restaurant app. The user selects the bill amount and the share, and "
+                   "the tool returns the tip to add.")
+    reply = {"features": {"flags": {"interacts_with_natural_persons": False}},
+             "quotes": {"flags.interacts_with_natural_persons": "The user selects the bill amount and the share"}}
+    fake = FakeClient({description[:30]: json.dumps(reply)})
+    result = elicit(description, fake, dump=dump, snapshots_dir=SNAPSHOTS_DIR)
+    assert result.prompt["version"] == "v12"
+    assert SENTENCES["Article 50(1): the form tool"] in _flat(fake.calls[0][0])
+    assert result.features["flags"] == {"interacts_with_natural_persons": False}

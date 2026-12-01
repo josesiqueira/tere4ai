@@ -1,4 +1,4 @@
-"""Prompt v11 of elicit_features, the prompt of record (B187 Task 1, DEC-34).
+"""Prompt v11 of elicit_features, B187's prompt of record (B187 Task 1, DEC-34).
 
 Fix round 2 (2026-12-01, the final review and Jose's "You decide"): v11
 differs from v10 in two places, the passage below and the closing example,
@@ -11,6 +11,9 @@ guidelines on Article 50 (C(2026) 7702 final, ADD-171, non-binding) read the
 two facts interacts_with_natural_persons and generates_synthetic_content.
 The schema descriptions of the two facts gain
 one sentence each. v10 stays byte for byte as the prompt of B185's record.
+B191 Task 1 (DEC-35): v12 is the prompt of record; v11 is kept byte for byte
+as the prompt of B187's record, its sha256 held in test_elicit_prompt_v12.py,
+and the tests below that run the elicitor name v11.
 Offline only: the repository's dump, FakeClient replies, no model and no
 network.
 
@@ -166,9 +169,10 @@ def _fact_lists(fact: str) -> dict[str, str]:
 
 # The prompt of record --------------------------------------------------------
 
-def test_v11_is_the_prompt_of_record():
+def test_v11_is_kept_and_v12_is_the_prompt_of_record():
     assert V11, "prompts/elicit_features/v11.md is missing"
-    assert DEFAULT_PROMPT_VERSION == "v11"
+    # B191 Task 1: v12 is the prompt of record (DEC-35).
+    assert DEFAULT_PROMPT_VERSION == "v12"
 
 
 def test_v10_is_kept_byte_for_byte():
@@ -257,8 +261,8 @@ def test_v11_renders_over_the_build_with_every_provision_resolved(dump):
     system, record = render_prompt(dump, SNAPSHOTS_DIR, "v11")
     assert record["version"] == "v11" and "{{provision:" not in system
     assert record["template_sha256"] == hashlib.sha256(V11.encode("utf-8")).hexdigest()
-    # The default renders v11.
-    assert render_prompt(dump, SNAPSHOTS_DIR)[1]["version"] == "v11"
+    # B191 Task 1: the default renders v12, the prompt of record (DEC-35).
+    assert render_prompt(dump, SNAPSHOTS_DIR)[1]["version"] == "v12"
 
 
 def test_v11_renders_no_deleted_provision_and_only_the_tables_nodes(dump):
@@ -372,7 +376,7 @@ def test_the_two_schema_descriptions_carry_the_guidelines_sentence_after_the_act
         assert description.index("the Act's words:") < description.index(sentence), fact
 
 
-# The elicitor under the default version (mock model answers only) ---------------
+# The elicitor under v11, named (mock model answers only) -------------------------
 
 RECOMMENDER = (
     "A recommender system for an online bookshop. It ranks the books of the catalogue for each "
@@ -413,7 +417,8 @@ def test_the_three_kinds_come_out_of_elicit_with_neither_fact_true(description, 
     for quote in quotes.values():
         assert quote in description
     fake = FakeClient({description[:30]: _reply(flags, quotes)})
-    result = elicit(description, fake, dump=dump, snapshots_dir=SNAPSHOTS_DIR)
+    # B191 Task 1: v11 is no longer the default, so it is named.
+    result = elicit(description, fake, dump=dump, snapshots_dir=SNAPSHOTS_DIR, prompt_version="v11")
     assert result.prompt["version"] == "v11"
     assert PASSAGE.splitlines()[0] in fake.calls[0][0]
     for fact in (INTERACTS, SYNTHETIC):
@@ -426,7 +431,7 @@ def test_a_chatbot_keeps_interaction_true(dump):
               SYNTHETIC: "writing its replies in plain text"}
     flags = {INTERACTS: True, SYNTHETIC: True}
     fake = FakeClient({CHATBOT[:30]: _reply(flags, quotes)})
-    result = elicit(CHATBOT, fake, dump=dump, snapshots_dir=SNAPSHOTS_DIR)
+    result = elicit(CHATBOT, fake, dump=dump, snapshots_dir=SNAPSHOTS_DIR, prompt_version="v11")
     assert result.prompt["version"] == "v11"
     assert result.features["flags"][INTERACTS] is True
     assert result.features["flags"] == flags
