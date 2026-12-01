@@ -12,7 +12,7 @@ the reading of the Commission's guidelines on Article 50 (ADD-171). v11 stays
 byte for byte as the prompt of B187's record.
 
 The examples of the two guidelines are kept in eval/gold/guideline_examples.json,
-one record per example and fact, checked here for form only; no script that
+one record per system and fact, checked here for form only; no script that
 calls a model reads them in this change.
 
 Offline only: the repository's dump, FakeClient replies, no model and no
@@ -203,6 +203,8 @@ NOT_THE_GROUPS_UNITS = [
     ("flags.third_party_conformity_assessment_required",
      "The interaction may be a one-time exchange (e.g. single prompt followed with a single reply)",
      "ADD-171, point (30)(ii)"),
+    ("flags.third_party_conformity_assessment_required",
+     "search and retrieval of information without generating or modifying content", "ADD-171, list after point (31)"),
     ("flags.third_party_conformity_assessment_required", "a genuine conversational or responsive character",
      "ADD-171, point (30)(ii)"),
     ("flags.third_party_conformity_assessment_required",
@@ -255,39 +257,88 @@ SENTENCES = {
     # Rule 2 (reader 1 edit A, Jose's "1. a").
     "rule 2: the scope rule": (
         "The stated scope rules out a fact when it plainly excludes it: answer false each Article 5 practice "
-        "(subliminal_or_manipulative, exploits_vulnerabilities, generates_nonconsensual_intimate_material, "
-        "generates_csam, social_scoring, predictive_policing_profiling, facial_image_scraping, "
-        "emotion_recognition_workplace_or_education, biometric_categorisation, real_time_remote_biometric_public), "
-        "each listed use under the headings Annex III point 1 to point 8, and annex_i_covered_product, when the "
-        "practice or use needs persons, data or a decision that the description's account of what the system does "
-        "leaves no room for."),
+        "other than points (a) and (b) (generates_nonconsensual_intimate_material, generates_csam, social_scoring, "
+        "predictive_policing_profiling, facial_image_scraping, emotion_recognition_workplace_or_education, "
+        "biometric_categorisation, real_time_remote_biometric_public) and each listed use under the headings "
+        "Annex III point 1 to point 8 when the practice or use needs persons, data or a decision that the "
+        "description's account of what the system does leaves no room for."),
+    # Fix round 3, ruling R9.
+    "rule 2: an area the description names": (
+        "This does not reach the listed uses of an Annex III area the description places the system in: those "
+        "follow the lines of their point."),
+    # Fix round 3, rulings R12 and R13.
+    "rule 2: a service is no product": (
+        "annex_i_covered_product and medical_or_safety_component are false when the scope states a service that "
+        "is neither a product of the kinds Annex I lists (a machine, toy, lift, radio equipment, vehicle, "
+        "aircraft, medical device and the like) nor part of one; software offered as a service is not such a "
+        "product unless the description says it is a medical device or a component of a listed product."),
+    # Fix round 3, ruling R10, in place of the bare chatbot caution.
+    "rule 2: points (a) and (b)": (
+        "subliminal_or_manipulative and exploits_vulnerabilities (points (a) and (b)) are false from the scope "
+        "where the system's output is a forecast, a measurement, a calculation, a classification, a lookup or "
+        "the like and the description gives it no purpose of influencing what persons decide or do; they are "
+        "left out, whatever the output, where the system converses with persons, generates content for them, or "
+        "is meant to influence "
+        "their choices (recommending, advertising, persuading, raising engagement), unless the text settles "
+        "them."),
+    # Fix round 3, Codex P3.
+    "rule 2: no quote, no answer": (
+        "where the description has no passage of at least three words that can serve as the quote, leave the "
+        "fact out."),
     "rule 2: the example": (
-        'Example: "AI that provides weather forecasts for cities" uses no data about persons and decides nothing '
-        "about them, so every practice and listed use is false."),
-    "rule 2: the chatbot caution": (
-        "a chatbot or an assistant may deploy manipulative techniques, so subliminal_or_manipulative and "
-        "exploits_vulnerabilities stay out unless the text settles them."),
+        'Example: "AI that provides weather forecasts for cities" names no Annex III area, uses no data about '
+        "persons, decides nothing about them, gives its forecasts no purpose of influencing what persons decide "
+        "or do, and is no product and no part of infrastructure, so every Article 5 practice, every listed use, "
+        "annex_i_covered_product and medical_or_safety_component are false."),
+    # Fix round 3, ruling R7.
+    "rule 7: an answer holds over an omit sentence": (
+        "7. A sentence of this text that answers a fact true or false for the described case holds over a "
+        "sentence that says to leave the fact out because something else is not stated; a fact is left out "
+        "only where no sentence answers it."),
     "rule 2: never a qualifying fact": (
         "are never answered false only because the stated scope excludes their practice: when the practice is "
         "answered false from the scope, they are left out unless the text states them. Each is answered true or "
         "false from what the text "
         "states, as its own line says, and omitted when the text states neither."),
-    "edit B": "a stated scope that plainly excludes the provision decides against it (rule 2).",
+    "edit B": "a stated scope that plainly excludes the provision decides against it as rule 2 says.",
     # The form tool (reader 2 edit G, Jose's "2. a").
+    # Fix round 3, ruling R8.
+    "Article 50(1): a reply in the person's own words": (
+        "a system that replies to a question or request the person makes in their own words, typed into a "
+        "field or spoken, interacts, whatever the source of its reply (stored answers included), even when the "
+        "exchange happens once."),
+    "Article 50(1): search and retrieval": (
+        "The case \"search and retrieval of information without generating or modifying content\", under False "
+        "below, "
+        "is a tool that returns documents, links or records for a query."),
     "Article 50(1): the form tool": (
-        "This text reads \"a genuine conversational or responsive character\" so that a tool that takes one "
-        "input through a form, a selection or an upload and returns one result does not interact unless the "
+        "This text reads \"a genuine conversational or responsive character\" so that a tool that takes values "
+        "a person selects, fills in or uploads (a form) and returns one result does not interact unless the "
         "description shows such an exchange: answer it false, as the guidelines answer recommender systems and "
         "single-turn route-planning tools."),
     "Article 50(1): edit H": (
-        "or who only enters or selects one input through a form, a selection or an upload and receives one "
-        "result, the fact is false."),
+        "or who only selects, fills in or uploads values (a form) and receives one result, the fact is false."),
     # The Article 5 edits (reader 1 edits C to Q, Jose's "3. yes").
     "edit C": "nor is one that identifies only persons who step up to a sensor to gain access to a service",
     "edit D": (
         "real_time_remote_biometric_public: false when the text states that the identification runs afterwards "
         "on recorded footage"),
-    "edit E": "False when the text states that a private party uses the system for its own ends",
+    # Fix round 3, Codex P2: the purpose is needed for the authority too.
+    "edit E": (
+        "True only where a law enforcement authority, or a party acting on its behalf (on its request and under "
+        "its supervision), uses the system for a purpose the definition below names (the prevention, "
+        "investigation, detection or prosecution of criminal offences, among others); false for an authority's "
+        "use outside those purposes (a search for a missing person that is no criminal matter) and for a "
+        "private party's own ends"),
+    # Fix round 3, Codex P2: the point (g) exception against a stated purpose.
+    "edit H: the exception holds over a purpose": (
+        "and neither exception, quoting that purpose; labelling a lawfully acquired dataset to check a "
+        "recruitment system for bias is the exception (true)."),
+    # Fix round 3, ruling R14.
+    "edit J: the area": (
+        "Use on employees at their workplace, or on students by their institution, is the area; omit the fact "
+        "only where the text names a platform or an app without saying who uses it where, and nothing above "
+        "settles it"),
     "edit F": "False when the text states a use for any other objective",
     "edit G": "Categorising by clothes, accessories or social media activity is not on the basis of biometric data",
     "edit H": "Set it false when the text states another purpose for the categorisation",
@@ -324,6 +375,13 @@ SENTENCES = {
     "reader 2 edit I": "A summary, paraphrase or rewrite the system produces is true",
     "reader 2 edit J": "It is false for a system whose output is text only",
     "reader 2 edit K": "It is false where the text is shown only to the person who asked for it",
+    # Fix round 3, ruling R7 on the Article 50(4) omit sentences.
+    "reader 2 edit J: the omit sentence yields": (
+        "Where nothing above settles it, leave it out where the description does not say whether the output is "
+        "realistic"),
+    "reader 2 edit K: the omit sentence yields": (
+        "Where nothing above settles it, leave it out where the description does not say whether the text is "
+        "published"),
 }
 
 
@@ -363,7 +421,7 @@ def test_rule_2_names_the_seven_exculpating_or_qualifying_facts():
 
 def test_the_stored_set_case_is_marked_as_this_prompts_own_reading():
     flat = _flat(V12)
-    assert ("a list of recommendations, and, as this prompt's own reading, items the description says are taken "
+    assert ("a list of recommendations, and, as this text's own reading, items the description says are taken "
             "from a stored set or a database)") in flat
 
 
@@ -379,12 +437,18 @@ def test_the_safety_facts_yield_to_rule_2():
 
 def test_a_question_in_the_persons_own_words_is_a_prompt_and_a_reply():
     flat = _flat(V12)
-    assert ("a question or request typed or spoken in the person's own words and answered by the system is a "
-            "prompt and a reply, and the fact is true, even when the exchange happens once, unless the system is "
-            "one of the guidelines' cases listed under False below.") in flat
-    assert ("Tip, lookup, calculation, schedule, reminder and suggestion tools that take what the user selects "
-            "or enters through a form, a selection or an upload are of this kind.") in flat
-    assert "This prompt reads" not in flat
+    assert SENTENCES["Article 50(1): a reply in the person's own words"] in flat
+    assert ("Tip, lookup, calculation, schedule, reminder and suggestion tools that work from values the user "
+            "selects, fills in or uploads are of this kind.") in flat
+    # Fix round 3 (R8): no clause sends a conversational reply back to the False list.
+    assert "unless the system is one of the guidelines' cases listed under False below" not in flat
+
+
+def test_the_article_50_section_says_this_text_for_the_instruction_text():
+    # Fix round 3 (R15): "prompt" in that section means only a person's prompt.
+    section = V12[V12.index("### Article 50 transparency facts"):V12.index("### Article 50(4)")]
+    assert "this prompt" not in section
+    assert "This prompt" not in section
 
 
 def test_old_contradicting_sentences_are_gone():
@@ -395,6 +459,8 @@ def test_old_contradicting_sentences_are_gone():
     assert "(do not set it for those)" not in flat
     assert "A person gives the system input (text, voice, an action)" not in flat
     assert "Never answer an exculpating or qualifying fact from the scope alone." not in flat
+    assert "a chatbot or an assistant may deploy manipulative techniques" not in flat
+    assert "true for the authority, or for a party acting on its request" not in flat
     assert "an offence Annex II does not list" not in flat
     assert "usually the sentence that states the system's scope" not in flat
 
@@ -418,7 +484,7 @@ def test_the_example_leaves_out_the_two_practices_a_chatbot_does_not_exclude():
         assert flag not in reply["features"]["flags"]
         assert f"flags.{flag}" not in reply["quotes"]
     assert ("every Article 5 practice but subliminal_or_manipulative and exploits_vulnerabilities, which are left "
-            "out because a chatbot's scope does not plainly exclude them (rule 2).") in lead
+            "out because the chatbot converses with persons (rule 2).") in lead
 
 
 def test_the_example_lead_lists_what_the_reply_answers_false_and_leaves_out():
@@ -436,9 +502,10 @@ def test_the_example_lead_lists_what_the_reply_answers_false_and_leaves_out():
                         | set(QUALIFYING) | (set(ARTICLE_6_FACTS) - {"annex_i_covered_product"}))
     # Fix round 1: affected_persons is given; the other fields are named as left out.
     assert set(reply["features"]) == {"purposes", "affected_persons", "flags"}
-    for words in ("every Annex III listed use", "a product Annex I covers",
-                  "answers medical_or_safety_component, biometric_categorisation_system, generates_deep_fake and "
-                  "generates_public_interest_text false with words of the description",
+    for words in ("places it in no Annex III area and plainly excludes every listed use, a product Annex I covers, "
+                  "a safety component",
+                  "answers biometric_categorisation_system, generates_deep_fake and generates_public_interest_text "
+                  "false with words of the description",
                   "It gives purposes and affected_persons and leaves out domain, autonomy, deployer_kind, deployer",
                   "every exculpating or qualifying fact of Article 5 (causes_significant_harm among them) and the "
                   "Article 6 facts other than annex_i_covered_product", "interacts_with_natural_persons true",
@@ -484,7 +551,10 @@ WEATHER = "AI that provides weather forecasts for cities"
 def test_a_weather_service_answered_as_rule_2_directs_is_kept_whole_and_is_minimal_risk(dump):
     from tere4ai.mcp_server.classify import classify_ai_system
 
-    flags = {name: False for name in (*PRACTICES, *LISTED_USES, "annex_i_covered_product")}
+    # Fix round 3 (R12, R13): the example names annex_i_covered_product and
+    # medical_or_safety_component too.
+    flags = {name: False for name in (*PRACTICES, *LISTED_USES, "annex_i_covered_product",
+                                      "medical_or_safety_component")}
     reply = {"features": {"flags": flags}, "quotes": {f"flags.{name}": WEATHER for name in flags}}
     fake = FakeClient({WEATHER[:30]: json.dumps(reply)})
     result = elicit(WEATHER, fake, dump=dump, snapshots_dir=SNAPSHOTS_DIR)
@@ -525,7 +595,9 @@ def test_the_examples_file_holds_both_guidelines_and_marks_the_conditional_recor
     records = _examples()["records"]
     assert {r["guideline"] for r in records} == {"ADD-148", "ADD-171"}
     conditional = [r for r in records if r["condition"] is not None]
-    assert len(conditional) == 18 and len(records) == 224
+    # Fix round 3 (R16): bundled examples split, one system per record; the
+    # words an outcome rests on quoted, or the record given its condition.
+    assert len(conditional) == 29 and len(records) == 301
     # Fix round 1: no note cites a line of a prompt file.
     assert [r for r in records if r["note"] and "v11 line" in r["note"]] == []
     # The AI system element is not a fact of the schema, so the record on
@@ -536,6 +608,30 @@ def test_the_examples_file_holds_both_guidelines_and_marks_the_conditional_recor
     danger = [r for r in records if r["fact"] == "emotion_recognition_medical_or_safety"
               and r["condition"] == "only with that danger"]
     assert len(danger) == 1 and danger[0]["expected"] is True
+
+
+def test_a_contrast_case_is_a_note_not_a_condition():
+    # Fix round 3 (R16): the language app outside an institution and the eye
+    # tracker are false as quoted; the contrasting system is in the note.
+    records = _examples()["records"]
+    contrast = [r for r in records if r["note"] and r["note"].startswith("by contrast")]
+    assert len(contrast) == 2 and all(r["condition"] is None and r["expected"] is False for r in contrast)
+
+
+def test_one_system_per_record():
+    # Fix round 3 (R16): a record of the Commission's guidelines on Article 50
+    # that listed several systems is one record per system.
+    records = _examples()["records"]
+    labelled = [r for r in records if r["example"].startswith(("Deep fakes:", "Not deep fakes:",
+                                                               "Obviousness exception", "Not exempted:"))]
+    assert labelled and all(r["example"].count('"') == 2 for r in labelled)
+    assert len([r for r in labelled if r["example"].startswith("Not deep fakes:")]) == 9
+
+
+def test_a_targeted_search_with_real_time_identification_needs_its_authorisation():
+    records = _examples()["records"]
+    covered = [r for r in records if r["fact"] == "rtrb_strictly_necessary_authorised" and r["expected"] is True]
+    assert covered and all(r["condition"] for r in covered)
 
 
 def test_a_row_that_names_several_facts_is_one_record_per_fact():
