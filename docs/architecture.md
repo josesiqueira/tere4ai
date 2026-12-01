@@ -3567,27 +3567,35 @@ decision on how the prompt changes and claims no literature grounding.
   classification, a lookup or the like with no purpose of influencing what
   persons decide or do, and left out, whatever the output, where the
   system converses with persons, generates content for them or is meant to
-  influence their choices, unless the text settles them (R10, provisional
-  and put to the owner; ADD-148, p. 12, paragraph 40, and p. 43, paragraph
-  133; ruling R1 for the closing example); a fact is left out where the
-  description has no passage of at least three words to quote; the seven
-  exculpating or qualifying facts of Article 5, named in rule 2, are never
-  answered false only because the stated scope excludes their practice
-  (left out when the practice is answered false from the scope, unless the
-  text states them) and are answered true or false from what the text
-  states, as each one's line says; a sentence that answers a fact true or
-  false holds over a sentence that leaves it out because something else is
-  not stated (rule 7, R7); and the passages that taught the model to leave
-  every fact out are rewritten. (2) "2. a": a tool that takes values a
-  person selects, fills in or uploads (a form) and returns one result does
-  not interact in the sense of Article 50(1) unless the description shows
-  a conversational exchange, while a system that replies to a question or
-  request the person makes in their own words, typed or spoken, interacts
-  whatever the source of its reply, stored answers included, even once;
-  the guidelines' case of search and retrieval without generating or
-  modifying content is a tool that returns documents, links or records for
-  a query (R8); this is the reading of "a genuine conversational or
-  responsive character" used here (ADD-171, point (30)(ii)), with
+  influence their choices, unless the text settles them, a figure, target
+  or schedule computed from what the person entered being a calculation
+  and not recommending (R10, provisional and put to the owner; ADD-148, p.
+  12, paragraph 40, and p. 43, paragraph 133; ruling R1 for the closing
+  example); a fact is left out where the description has no passage of at
+  least three words to quote; the seven exculpating or qualifying facts of
+  Article 5, named in rule 2, are never answered false only because the
+  stated scope excludes their practice (left out when the practice is
+  answered false from the scope, unless the text states them) and are
+  answered true or false from what the text states, as each one's line
+  says; a sentence that answers a fact true or false holds over a sentence
+  that leaves it out because something else is not stated (rule 7, R7),
+  the sentence on systems that converse holding over rule 7; and the
+  passages that taught the model to leave every fact out are rewritten.
+  (2) "2. a": a tool that takes values a person selects, fills in or
+  uploads (a form) and returns one result does not interact in the sense
+  of Article 50(1) unless the description shows a conversational exchange,
+  while a system the description shows conversing with the person, a
+  chatbot, a voice assistant or an agent replying to a question or request
+  made in the person's own words, typed or spoken, interacts whatever the
+  source of its reply, stored answers included, even once; the guidelines'
+  case of search and retrieval without generating or modifying content is
+  a tool that returns a list of documents, links or records for a query
+  (R8); where a description fits a True case and a False case, the kind of
+  tool the guidelines name as outside holds whatever the channel (a route
+  planner a driver speaks to is false), and where the guidelines name
+  neither side and the description does not say the system converses, the
+  fact is left out (R18); this is the reading of "a genuine conversational
+  or responsive character" used here (ADD-171, point (30)(ii)), with
   ADD-171's answer for recommender systems and single-turn route-planning
   tools (the list after point (31)). (3) "3. yes": the Article 5 facts
   follow ADD-148's reading of their scope: access control is not remote
@@ -3599,7 +3607,9 @@ decision on how the prompt changes and claims no literature grounding.
   does not act for law enforcement; the objectives of point (h); clothes,
   accessories, social media activity and preview filters are not biometric
   categorisation; the purposes of point (g), false only where neither of
-  its exceptions is stated; the areas of point (f), use on employees at
+  its exceptions is stated and never for the labelling or filtering of a
+  dataset, which is left out where the text does not say the dataset was
+  lawfully acquired (R19); the areas of point (f), use on employees at
   their workplace or on students by their institution being the area
   (R14), and its safety exception; the technique, the harm and the
   vulnerabilities of points (a) and (b); the score and the treatment of
@@ -3610,21 +3620,21 @@ decision on how the prompt changes and claims no literature grounding.
   the sources and purpose of point (e). ADD-148 predates points (ba) and
   (bb), which rest on the Act's words and rule 2.
   The other facts. The Annex III listed uses are false where the
-  description plainly states that a condition of the provision is not
-  met; critical_infrastructure_safety and medical_or_safety_component are
-  false for a system Article 6(1a) describes unless Article 6(1b) holds;
-  the Article 6(3) facts matter only for a system with an Annex III
-  listed use or area; annex_i_covered_product is false for legislation
-  Annex I does not list; third_party_conformity_assessment_required,
-  generates_synthetic_content (summaries true, template filling and
-  selection from a stored set false, short lines left out),
-  generates_deep_fake (text only and unrealistic subjects false) and
-  generates_public_interest_text (text shown only to the person who asked
-  or kept inside an organisation false) gain their false and left-out
-  cases from the Act's words and ADD-171. The closing example's bank
-  chatbot answers every practice but points (a) and (b), every listed
-  use, annex_i_covered_product and medical_or_safety_component false
-  from its scope, and its lead text
+  description plainly states that a condition of the provision is not met;
+  critical_infrastructure_safety and medical_or_safety_component are false
+  for a system Article 6(1a) describes unless Article 6(1b) holds; the
+  Article 6(3) facts matter only for a system with an Annex III listed use
+  or area; annex_i_covered_product is false for legislation Annex I does
+  not list; third_party_conformity_assessment_required,
+  generates_synthetic_content (summaries, transcriptions and translations
+  true (R20), template filling and selection from a stored set false,
+  short lines left out), generates_deep_fake (text only and unrealistic
+  subjects false) and generates_public_interest_text (text shown only to
+  the person who asked or kept inside an organisation false) gain their
+  false and left-out cases from the Act's words and ADD-171. The closing
+  example's bank chatbot answers every practice but points (a) and (b),
+  every listed use, annex_i_covered_product and
+  medical_or_safety_component false from its scope, and its lead text
   names what the reply answers and leaves out.
   The freeze (ruling R5). After v12 the elicitation prompt changes only
   for a defect against the table of facts: a fact with no statement of
@@ -3635,22 +3645,21 @@ decision on how the prompt changes and claims no literature grounding.
   not tuned away.
   The examples (ruling R4). eval/gold/guideline_examples.json holds the
   examples ADD-148 and ADD-171 give with their outcome, one record per
-  system and fact (301 records: 181 of ADD-148, 120 of ADD-171), each
-  with the printed page, the paragraph or point, the example's words,
-  the fact, the expected answer, and a condition where the outcome
-  depends on a qualifier (29 records, kept and not part of an
-  unconditional check) or a note where the qualifier only explains. Each
-  unconditional record was read against the held text (ruling R16):
-  where the outcome rests on words the reader's quote left out, the
-  words are quoted too. No script that calls a
-  model reads the file in this decision.
+  system and fact (307 records: 181 of ADD-148, 126 of ADD-171), each with
+  the printed page, the paragraph or point, the example's words, the fact,
+  the expected answer, and a condition where the outcome depends on a
+  qualifier (35 records, kept and not part of an unconditional check) or a
+  note where the qualifier only explains. Each unconditional record was
+  read against the held text (rulings R16 and R21): where the outcome
+  rests on words the reader's quote left out, the words are quoted too. No
+  script that calls a model reads the file in this decision.
   What does not change. The schema, its facts and their descriptions, and
   the classifier's rules are unchanged (ruling R3). v11 stays byte for
   byte as the prompt of B187's record, its sha256 held by a test. Stored
   facts elicited with v11 or earlier are refused by scripts/run_ablations.py
   in a run that names them, until a new elicitation with v12, a paid run
   that needs the owner's word. Prompt v12 has not been run with a model.
-  The template is 49,452 characters (v11: 28,593).
+  The template is 50,857 characters (v11: 28,593).
   Defense: a fact whose prompt line says when it is true but not when it
   is false or left out is answered by the model's own reading, and three
   passages of v11 told the model to leave out facts rule 2 allowed it to

@@ -295,6 +295,14 @@ SENTENCES = {
         "7. A sentence of this text that answers a fact true or false for the described case holds over a "
         "sentence that says to leave the fact out because something else is not stated; a fact is left out "
         "only where no sentence answers it."),
+    # Fix round 4: rule 7 does not reach the sentence on systems that converse.
+    "rule 7: the conversing case holds": (
+        "The sentence of rule 2 that leaves points (a) and (b) out for a system that converses, generates "
+        "content or is meant to influence choices holds over this rule."),
+    # Fix round 4: a computed figure is a calculation.
+    "rule 2: a calculation is not recommending": (
+        "A figure, a target or a schedule the system computes from what the person entered is a calculation, "
+        "not recommending; recommending is choosing products, content or offers for the person to take up."),
     "rule 2: never a qualifying fact": (
         "are never answered false only because the stated scope excludes their practice: when the practice is "
         "answered false from the scope, they are left out unless the text states them. Each is answered true or "
@@ -304,13 +312,22 @@ SENTENCES = {
     # The form tool (reader 2 edit G, Jose's "2. a").
     # Fix round 3, ruling R8.
     "Article 50(1): a reply in the person's own words": (
-        "a system that replies to a question or request the person makes in their own words, typed into a "
-        "field or spoken, interacts, whatever the source of its reply (stored answers included), even when the "
-        "exchange happens once."),
+        "a system the description shows conversing with the person, as a chatbot, a voice assistant or an agent "
+        "that replies to a question or request made in the person's own words, typed into a field or spoken, "
+        "interacts, whatever the source of its reply (stored answers included), even when the exchange happens "
+        "once."),
+    # Fix round 4, ruling R18.
+    "Article 50(1): a description on both sides": (
+        "Where a description fits a True case and a False case, the kind of tool the guidelines name as outside "
+        "holds whatever the channel: a route planner a driver speaks to is a single-turn route-planning tool "
+        "(false), and a translation, transcription, search or recommender tool is false in the same way."),
+    "Article 50(1): neither side named": (
+        "Where the guidelines name neither side for the system and the description does not say it converses "
+        "(a stored answer shown for a typed question), leave the fact out."),
     "Article 50(1): search and retrieval": (
         "The case \"search and retrieval of information without generating or modifying content\", under False "
         "below, "
-        "is a tool that returns documents, links or records for a query."),
+        "is a tool that returns a list of documents, links or records for a query."),
     "Article 50(1): the form tool": (
         "This text reads \"a genuine conversational or responsive character\" so that a tool that takes values "
         "a person selects, fills in or uploads (a form) and returns one result does not interact unless the "
@@ -332,8 +349,10 @@ SENTENCES = {
         "private party's own ends"),
     # Fix round 3, Codex P2: the point (g) exception against a stated purpose.
     "edit H: the exception holds over a purpose": (
-        "and neither exception, quoting that purpose; labelling a lawfully acquired dataset to check a "
-        "recruitment system for bias is the exception (true)."),
+        "and neither exception, quoting that purpose. That false case never reaches the labelling or filtering "
+        "of a dataset: labelling a lawfully acquired dataset to check a recruitment system for bias is the "
+        "exception (true), and where the text states such labelling or filtering without saying that the "
+        "dataset was lawfully acquired, leave the fact out."),
     # Fix round 3, ruling R14.
     "edit J: the area": (
         "Use on employees at their workplace, or on students by their institution, is the area; omit the fact "
@@ -373,6 +392,12 @@ SENTENCES = {
     "reader 2 edit E": "unless rule 2 answers it false from the stated scope.",
     "reader 2 edit F": "third_party_conformity_assessment_required: true where the description says the product",
     "reader 2 edit I": "A summary, paraphrase or rewrite the system produces is true",
+    # Fix round 4, ruling R20.
+    "reader 2 edit I: transcription and translation": (
+        "Transcription and translation produce text and are answered true: the guidelines place them under the "
+        "exception for standard editing, which this text does not answer false (the first paragraph of this "
+        "section)."),
+    "reader 2 edit I: not merely reproduced": "a transcription or a translation is not this case)",
     "reader 2 edit J": "It is false for a system whose output is text only",
     "reader 2 edit K": "It is false where the text is shown only to the person who asked for it",
     # Fix round 3, ruling R7 on the Article 50(4) omit sentences.
@@ -422,7 +447,7 @@ def test_rule_2_names_the_seven_exculpating_or_qualifying_facts():
 def test_the_stored_set_case_is_marked_as_this_prompts_own_reading():
     flat = _flat(V12)
     assert ("a list of recommendations, and, as this text's own reading, items the description says are taken "
-            "from a stored set or a database)") in flat
+            "from a stored set or a database;") in flat
 
 
 def test_a_condition_of_a_listed_use_yields_to_rule_2():
@@ -597,7 +622,8 @@ def test_the_examples_file_holds_both_guidelines_and_marks_the_conditional_recor
     conditional = [r for r in records if r["condition"] is not None]
     # Fix round 3 (R16): bundled examples split, one system per record; the
     # words an outcome rests on quoted, or the record given its condition.
-    assert len(conditional) == 29 and len(records) == 301
+    # Fix round 4 (R21): 307 records, 35 conditional.
+    assert len(conditional) == 35 and len(records) == 307
     # Fix round 1: no note cites a line of a prompt file.
     assert [r for r in records if r["note"] and "v11 line" in r["note"]] == []
     # The AI system element is not a fact of the schema, so the record on
@@ -618,14 +644,29 @@ def test_a_contrast_case_is_a_note_not_a_condition():
     assert len(contrast) == 2 and all(r["condition"] is None and r["expected"] is False for r in contrast)
 
 
-def test_one_system_per_record():
-    # Fix round 3 (R16): a record of the Commission's guidelines on Article 50
-    # that listed several systems is one record per system.
+def test_the_split_rows_of_the_article_50_guidelines_quote_one_passage_each():
+    # Fix round 3 (R16) and fix round 4 (R21): the labelled rows of the
+    # Commission's guidelines on Article 50 quote one passage each, and the
+    # bundles the re-review named are gone. Quote marks cannot see a list
+    # inside one passage, so those bundles are named here.
     records = _examples()["records"]
     labelled = [r for r in records if r["example"].startswith(("Deep fakes:", "Not deep fakes:",
                                                                "Obviousness exception", "Not exempted:"))]
     assert labelled and all(r["example"].count('"') == 2 for r in labelled)
     assert len([r for r in labelled if r["example"].startswith("Not deep fakes:")]) == 9
+    examples = [r["example"] for r in records]
+    for bundle in ('"automated translation or transcription tools"',
+                   '"agent-to-agent communication, anti-spam signals"',
+                   '"Grammar correction and spellchecking ... AI-generated translations of text"',
+                   '"Formatting, format conversions, technical compression, noise reduction"'):
+        assert not any(bundle in e for e in examples), bundle
+
+
+def test_the_bias_labelling_record_carries_the_acts_condition():
+    # Fix round 4 (R19).
+    records = _examples()["records"]
+    labelling = [r for r in records if r["example"].startswith('"the labelling of biometric data to avoid')]
+    assert len(labelling) == 1 and labelling[0]["condition"] == "if the dataset was lawfully acquired"
 
 
 def test_a_targeted_search_with_real_time_identification_needs_its_authorisation():

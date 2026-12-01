@@ -183,7 +183,7 @@
       "fact": "causes_significant_harm",
       "expected": false,
       "condition": null,
-      "note": null
+      "note": "a kind of harm, not a system: an outcome of this kind does not reach the threshold"
     },
     {
       "guideline": "ADD-148",
@@ -479,7 +479,7 @@
       "guideline": "ADD-148",
       "page": "44",
       "paragraph": "paragraph 134",
-      "example": "\"A therapeutic chatbot uses subliminal techniques to steer users towards a healthier lifestyle\"",
+      "example": "\"A therapeutic chatbot uses subliminal techniques to steer users towards a healthier lifestyle and to quit bad habits, such as smoking.\" ... \"Such temporary discomfort is unavoidable and outweighed by the long-term benefits for users' health.\"",
       "fact": "causes_significant_harm",
       "expected": false,
       "condition": null,
@@ -489,7 +489,7 @@
       "guideline": "ADD-148",
       "page": "44",
       "paragraph": "paragraph 134",
-      "example": "\"An online music platform uses an emotion recognition system to infer users' emotions and automatically recommends them songs in line with their moods, while avoiding excessive exposure to depressive songs.\"",
+      "example": "\"An online music platform uses an emotion recognition system to infer users' emotions and automatically recommends them songs in line with their moods, while avoiding excessive exposure to depressive songs.\" ... \"Since users are just listening to music and are not otherwise harmed or led to depression and anxiety, the system is not reasonably likely to cause significant harm.\"",
       "fact": "causes_significant_harm",
       "expected": false,
       "condition": null,
@@ -927,13 +927,13 @@
     },
     {
       "guideline": "ADD-148",
-      "page": "70",
+      "page": "69",
       "paragraph": "paragraph 213",
-      "example": "\"that system should be considered person-based\"",
+      "example": "\"To the extent that an AI system carries out location-based predictive policing and then considers the risk score of the location as an aspect in the profiling of a person, that system should be considered person-based\"",
       "fact": "predictive_policing_profiling",
       "expected": true,
       "condition": null,
-      "note": "location linked to a person's residence"
+      "note": null
     },
     {
       "guideline": "ADD-148",
@@ -1009,11 +1009,11 @@
       "guideline": "ADD-148",
       "page": "75",
       "paragraph": "paragraph 233",
-      "example": "\"this will be considered to be targeted scraping\"",
+      "example": "\"Where an AI system receives a picture of a person and searches the face on the internet for matches, i.e. 'reverse engineering image search engines', this will be considered to be targeted scraping\"",
       "fact": "facial_image_scraping",
       "expected": false,
       "condition": null,
-      "note": "reverse image search"
+      "note": null
     },
     {
       "guideline": "ADD-148",
@@ -1069,7 +1069,7 @@
       "guideline": "ADD-148",
       "page": "79",
       "paragraph": "paragraph 249",
-      "example": "\"An AI system that infers that an employee is unhappy, sad or angry towards customers\"",
+      "example": "\"An AI system that infers that an employee is unhappy, sad or angry towards customers (e.g., from body gestures, a frown or the lack of a smile) is 'emotion recognition'\"",
       "fact": "emotion_recognition",
       "expected": true,
       "condition": null,
@@ -1149,7 +1149,7 @@
       "guideline": "ADD-148",
       "page": "81",
       "paragraph": "paragraph 254",
-      "example": "\"AI systems monitoring the emotional tone in hybrid work teams\"",
+      "example": "\"AI systems monitoring the emotional tone in hybrid work teams by identifying and inferring emotions from voice and imagery of hybrid video calls\"",
       "fact": "emotion_recognition_workplace_or_education",
       "expected": true,
       "condition": null,
@@ -1452,7 +1452,7 @@
       "example": "\"the labelling of biometric data to avoid cases where a member of an ethnic group has a lower chance of being invited to a job interview\"",
       "fact": "biometric_categorisation_lawful_or_law_enforcement",
       "expected": true,
-      "condition": null,
+      "condition": "if the dataset was lawfully acquired",
       "note": null
     },
     {
@@ -1759,7 +1759,7 @@
       "guideline": "ADD-148",
       "page": "127",
       "paragraph": "section 10.8",
-      "example": "\"The screening of emotions in the stadium is not prohibited under the AI Act\"",
+      "example": "\"The police screens the emotions of fans in a football stadium with a biometric recognition system.\" ... \"The screening of emotions in the stadium is not prohibited under the AI Act\"",
       "fact": "emotion_recognition",
       "expected": true,
       "condition": null,
@@ -1929,10 +1929,10 @@
       "guideline": "ADD-171",
       "page": "12",
       "paragraph": "point (30)(iii)",
-      "example": "\"Cases of products and services blending AI-generated responses with human-curated content fall within the scope of Article 50(1) AI Act\"",
+      "example": "\"Cases of products and services blending AI-generated responses with human-curated content fall within the scope of Article 50(1) AI Act and require disclosure for the specific outputs in the interaction that are AI-generated, unless those AI outputs have been properly reviewed and sent by humans as the main interlocutors with the natural persons.\"",
       "fact": "interacts_with_natural_persons",
       "expected": true,
-      "condition": null,
+      "condition": "unless the AI outputs are reviewed and sent by humans as the main interlocutors",
       "note": null
     },
     {
@@ -1969,7 +1969,17 @@
       "guideline": "ADD-171",
       "page": "13",
       "paragraph": "list after point (31)",
-      "example": "\"automated translation or transcription tools\"",
+      "example": "\"automated translation ... tools\"",
+      "fact": "interacts_with_natural_persons",
+      "expected": false,
+      "condition": null,
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "13",
+      "paragraph": "list after point (31)",
+      "example": "\"transcription tools\"",
       "fact": "interacts_with_natural_persons",
       "expected": false,
       "condition": null,
@@ -2313,7 +2323,7 @@
       "fact": "generates_synthetic_content",
       "expected": true,
       "condition": null,
-      "note": null
+      "note": "the exceptions of points 87 and 88 do not change the fact, as the opening paragraph of the prompt's section on the Article 50 transparency facts answers it whatever exception of the paragraph applies"
     },
     {
       "guideline": "ADD-171",
@@ -2429,27 +2439,37 @@
       "guideline": "ADD-171",
       "page": "23",
       "paragraph": "point (68)",
-      "example": "\"agent-to-agent communication, anti-spam signals\"",
+      "example": "\"agent-to-agent communication\"",
       "fact": "generates_synthetic_content",
       "expected": false,
-      "condition": null,
+      "condition": "as long as it is not perceived by natural persons",
       "note": null
     },
     {
       "guideline": "ADD-171",
       "page": "23",
       "paragraph": "point (68)",
-      "example": "\"Outputs that are only used in closed loop environments in industrial and product development workflows\"",
+      "example": "\"anti-spam signals\"",
       "fact": "generates_synthetic_content",
       "expected": false,
-      "condition": null,
+      "condition": "as long as it is not perceived by natural persons",
+      "note": null
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "23",
+      "paragraph": "point (68)",
+      "example": "\"Outputs that are only used in closed loop environments in industrial and product development workflows (for example for film, animation, games or advertising production), unless they are the final output of the AI system in the form of AIgenerated or manipulated text, audio, image or video content.\"",
+      "fact": "generates_synthetic_content",
+      "expected": false,
+      "condition": "when the output is not the final output of the AI system",
       "note": null
     },
     {
       "guideline": "ADD-171",
       "page": "28",
       "paragraph": "after (92)",
-      "example": "Standard editing exception: \"Grammar correction and spellchecking ... AI-generated translations of text\"",
+      "example": "Standard editing exception: \"Grammar correction and spellchecking, linguistic and minor stylistic polishing that do not change the substance, meaning, style or messaging of text\"",
       "fact": "generates_synthetic_content",
       "expected": true,
       "condition": null,
@@ -2459,7 +2479,47 @@
       "guideline": "ADD-171",
       "page": "28",
       "paragraph": "after (92)",
-      "example": "Standard editing exception: \"Formatting, format conversions, technical compression, noise reduction\"",
+      "example": "Standard editing exception: \"AI-generated translations of text\"",
+      "fact": "generates_synthetic_content",
+      "expected": true,
+      "condition": null,
+      "note": "exception applies; the fact stays, as the opening paragraph of the prompt's section on the Article 50 transparency facts answers it whatever exception of the paragraph applies (assistive editing)"
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "28",
+      "paragraph": "after (92)",
+      "example": "Standard editing exception: \"Formatting\"",
+      "fact": "generates_synthetic_content",
+      "expected": true,
+      "condition": null,
+      "note": "exception applies; the fact stays, as the opening paragraph of the prompt's section on the Article 50 transparency facts answers it whatever exception of the paragraph applies (assistive editing)"
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "28",
+      "paragraph": "after (92)",
+      "example": "Standard editing exception: \"format conversions\"",
+      "fact": "generates_synthetic_content",
+      "expected": true,
+      "condition": null,
+      "note": "exception applies; the fact stays, as the opening paragraph of the prompt's section on the Article 50 transparency facts answers it whatever exception of the paragraph applies (assistive editing)"
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "28",
+      "paragraph": "after (92)",
+      "example": "Standard editing exception: \"technical compression\"",
+      "fact": "generates_synthetic_content",
+      "expected": true,
+      "condition": null,
+      "note": "exception applies; the fact stays, as the opening paragraph of the prompt's section on the Article 50 transparency facts answers it whatever exception of the paragraph applies (assistive editing)"
+    },
+    {
+      "guideline": "ADD-171",
+      "page": "28",
+      "paragraph": "after (92)",
+      "example": "Standard editing exception: \"noise reduction or removal for enhanced clarity without changing the meaning or the substance of the content\"",
       "fact": "generates_synthetic_content",
       "expected": true,
       "condition": null,
@@ -2599,11 +2659,11 @@
       "guideline": "ADD-171",
       "page": "32",
       "paragraph": "after (107)",
-      "example": "\"indicating that the player's face is recorded, capturing their emotions\"",
+      "example": "\"A centrally placed pop-up with an onboarding message before a computer game is launched indicating that the player's face is recorded, capturing their emotions.\"",
       "fact": "emotion_recognition",
       "expected": true,
       "condition": null,
-      "note": null
+      "note": "an example of informing the persons exposed (Article 50(3)); the system it informs about is the one the quoted words describe"
     },
     {
       "guideline": "ADD-171",
@@ -2613,7 +2673,7 @@
       "fact": "biometric_categorisation_system",
       "expected": true,
       "condition": null,
-      "note": null
+      "note": "an example of informing the persons exposed (Article 50(3)); the system it informs about is the one the quoted words describe"
     },
     {
       "guideline": "ADD-171",
@@ -2709,7 +2769,7 @@
       "guideline": "ADD-171",
       "page": "36",
       "paragraph": "after (116)",
-      "example": "Not deep fakes: \"AI-manipulated radio broadcast adjusting technical audio parameters\"",
+      "example": "Not deep fakes: \"AI-manipulated radio broadcast adjusting technical audio parameters (e.g. normalising volume levels, noise reduction, audio compression) without altering the actual words spoken by speakers or their way of speaking.\"",
       "fact": "generates_deep_fake",
       "expected": false,
       "condition": null,
@@ -2869,7 +2929,7 @@
       "guideline": "ADD-171",
       "page": "42",
       "paragraph": "after (131)",
-      "example": "Public interest text: \"AI-manipulated parts of a lifestyle-website article comparing the effects of various diets\"",
+      "example": "Public interest text: \"AI-manipulated parts of a lifestyle-website article comparing the effects of various diets on a particular disease in middle-aged women\"",
       "fact": "generates_public_interest_text",
       "expected": true,
       "condition": "unless under human review",
@@ -2909,7 +2969,7 @@
       "guideline": "ADD-171",
       "page": "42",
       "paragraph": "after (131)",
-      "example": "Not public interest text: \"AI-manipulated text that is part of a company's advertisement or product descriptions\"",
+      "example": "Not public interest text: \"AI-manipulated text that is part of a company's advertisement or product descriptions (not including any claims related to e.g. health, consumer safety or sustainability)\"",
       "fact": "generates_public_interest_text",
       "expected": false,
       "condition": null,
@@ -2999,10 +3059,10 @@
       "guideline": "ADD-171",
       "page": "45",
       "paragraph": "after (138)",
-      "example": "Not under review: \"AI-generated articles that are reviewed and edited by another AI system and where a human editor performs a mere superficial, grammatical check\"",
+      "example": "Not under review: \"AI-generated articles that are reviewed and edited by another AI system and where a human editor performs a mere superficial, grammatical check before publication.\"",
       "fact": "generates_public_interest_text",
       "expected": true,
-      "condition": null,
+      "condition": "if the articles inform the public on matters of public interest",
       "note": null
     },
     {

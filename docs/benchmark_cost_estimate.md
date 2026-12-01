@@ -1,6 +1,6 @@
 # Cost estimate for the B74 sequence (dry run)
 
-As of 2026-12-01 (B191, DEC-35): the prompt of record is elicit_features v12 (prompts/elicit_features/v12.md), v11 checked fact by fact, 49,452 characters against 28,593 for v11, so the elicitation calls' input tokens below are lower than a run with v12 would use; the figures were computed with v10 on 2026-11-27 and were not recomputed.
+As of 2026-12-01 (B191, DEC-35): the prompt of record is elicit_features v12 (prompts/elicit_features/v12.md), v11 checked fact by fact, 50,857 characters against 28,593 for v11, so the elicitation calls' input tokens below are lower than a run with v12 would use; the figures were computed with v10 on 2026-11-27 and were not recomputed.
 
 As of 2026-12-01 (B187, DEC-34): the prompt of record is elicit_features v11 (prompts/elicit_features/v11.md), v10 with one passage on how the Commission's guidelines on Article 50 read two facts and one more flag in its closing example; the figures below were computed with v10 on 2026-11-27 and were not recomputed.
 
