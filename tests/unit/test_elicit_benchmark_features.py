@@ -18,18 +18,26 @@ from pathlib import Path
 
 import pytest
 from tests.fixtures.model_parameters import declared
+from tests.unit.anthropic_mock_sdk import install
+from tests.unit.anthropic_mock_sdk import message as mock_message
 
 from tere4ai.elicit_features import Elicitation
 from tere4ai.elicit_features.elicitor import DEFAULT_PROMPT_VERSION
 from tere4ai.elicit_features.provisions import ProvisionUnresolved
 from tere4ai.extract_norms.model_clients import (
     TERMINAL_POLICY,
+    AnthropicGenerator,
     InferenceBackendRefused,
     InferenceBackendUnavailable,
 )
 from tere4ai.graph_store.publication import LoadedBuild
 from tere4ai.graph_store.served_build import Resolution
-from tere4ai.judge.config import DeclaredParameterRefused, ModelConfig
+from tere4ai.judge.config import (
+    ConfigurationError,
+    DeclaredParameterRefused,
+    ModelConfig,
+    elicitor_public_dict,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 ITEMS = [{"id": "bench:1", "kind": "classification", "system_text": "a scoring system for loans"},
@@ -386,3 +394,165 @@ def test_the_build_is_the_one_the_resolver_names_and_its_error_refuses_the_run(t
     assert mod.main(["--max-usd", "1", "--out", str(tmp_path / "features.json")]) == 2
     assert calls == [] and built == [] and asked == [served]
     assert "refusing to elicit: no build is served: no published build in the builds directory b" in capsys.readouterr().out
+
+
+# B193 (thesis plan sdd/2026-12-02-B193-fable-elicitation, R3 to R8): --elicitor-model
+# elicits with a Claude model through AnthropicGenerator; the SDK client is a mock.
+
+FABLE = declared("claude-x", "anthropic", temperature="N/A", effort="high")
+FABLE_PRICE = {"input": 8.0, "output": 40.0, "cache_write_5m": 10.0, "cache_read": 0.2}
+
+
+def _fable_script(monkeypatch, replies, price=FABLE_PRICE):
+    """The script with --elicitor-model claude-x: the real AnthropicGenerator over a
+    mock SDK, and an elicitor that sends one request per scenario and parses it."""
+    mod, policies = _script(monkeypatch)
+    sdk = install(monkeypatch, replies)
+    monkeypatch.setattr(mod, "load_elicitor_parameters", lambda model: FABLE if model == "claude-x" else (
+        _ for _ in ()).throw(ConfigurationError(f"configuration error: no row for model {model!r}")))
+    monkeypatch.setattr(mod, "load_model_prices", lambda: {"g": {"input": 10.0, "output": 50.0}, "claude-x": price})
+    keys: list = []
+    monkeypatch.setattr(mod, "anthropic_api_key", lambda: keys.append(1) or "test-key")
+    built: list = []
+
+    def build(parameters, api_key, row, **kw):
+        client = AnthropicGenerator(parameters, api_key, row, **kw)
+        built.append((client, kw.get("retry_policy")))
+        return client
+    monkeypatch.setattr(mod, "AnthropicGenerator", build)
+
+    def elicit(description, generator, *, dump, snapshots_dir, prompt_version):
+        raw = generator.complete("system", description)
+        return Elicitation(features=json.loads(raw), notes=["elicited on attempt 1"],
+                           prompt=dict(PROMPT, version=prompt_version))
+    monkeypatch.setattr(mod, "elicit", elicit)
+    return mod, sdk, built, keys
+
+
+def test_the_option_names_the_output_after_the_model_and_records_its_declaration(tmp_path, monkeypatch, capsys):
+    mod, sdk, built, keys = _fable_script(monkeypatch, [mock_message('{"flag": true}'), mock_message('{"flag": false}')])
+    monkeypatch.setattr(mod, "DEFAULT_OUT", tmp_path / "benchmark_features.json")
+    assert mod.main(["--max-usd", "1", "--elicitor-model", "claude-x"]) == 0
+    out = tmp_path / "benchmark_features_full_v12_claude-x.json"
+    assert out.is_file() and not (tmp_path / "benchmark_features.json").exists()
+    assert mod._elicitor_out("v12", "claude-fable-5-2").name == "benchmark_features_full_v12_claude-fable-5-2.json"
+    payload = json.loads(out.read_text())
+    assert payload["elicitor_model"] == "claude-x" and payload["models"] == elicitor_public_dict(FABLE)
+    assert payload["features_by_item"] == {"bench:1": {"flag": True}, "bench:2": {"flag": False}}
+    assert payload["stops_by_item"] == {} and "not the facts of record" in payload["comparison_set"]
+    # the generator of record's configuration is not read, and the client is the terminal one
+    assert mod._TEST_LOADS == [] and keys == [1] and [policy for _, policy in built] == [TERMINAL_POLICY]
+    assert [r["system"][0]["cache_control"] for r in sdk.requests] == [{"type": "ephemeral"}] * 2
+
+
+def test_a_refusal_is_recorded_on_its_item_and_the_run_goes_on(tmp_path, monkeypatch, capsys):
+    out = tmp_path / "fable.json"
+    mod, sdk, _, _ = _fable_script(monkeypatch, [mock_message("", "refusal", category="cyber"),
+                                                 mock_message('{"flag": true}')])
+    assert mod.main(["--max-usd", "1", "--elicitor-model", "claude-x", "--out", str(out)]) == 0
+    # one request per item: the refused item is never sent again, nor to another model
+    assert len(sdk.requests) == 2 and all(r["model"] == "claude-x" for r in sdk.requests)
+    payload = json.loads(out.read_text())
+    assert payload["features_by_item"] == {"bench:1": None, "bench:2": {"flag": True}}
+    assert payload["stops_by_item"] == {"bench:1": {"stop_reason": "refusal", "category": "cyber",
+                                                    "explanation": "declined"}}
+    printed = capsys.readouterr().out
+    assert "bench:1: STOPPED (refusal)" in printed and "of them stopped by the model (a refusal or a cut reply): 1" in printed
+
+
+def test_a_cut_reply_is_recorded_in_the_checkpoint_entry(tmp_path, monkeypatch):
+    out = tmp_path / "fable.json"
+    class Overloaded(Exception):
+        status_code = 529
+
+    # the second item is overloaded on all six attempts of the terminal policy (its pauses not
+    # waited), so the run stops and keeps the checkpoint, where the first item's entry is read
+    mod, sdk, _, _ = _fable_script(monkeypatch, [mock_message('{"fl', "max_tokens")] + [Overloaded("busy")] * 6)
+    monkeypatch.setattr(AnthropicGenerator, "_wait", staticmethod(lambda seconds: None))
+    assert mod.main(["--max-usd", "1", "--max-in-flight", "1", "--elicitor-model", "claude-x",
+                     "--out", str(out)]) == 3
+    assert len(sdk.requests) == 7
+    (entry,) = [json.loads(line) for line in out.with_suffix(".checkpoint.jsonl").read_text().splitlines()]
+    assert entry["item_id"] == "bench:1" and entry["features"] is None
+    assert entry["stop"] == {"stop_reason": "max_tokens", "category": None, "explanation": None}
+    assert entry["notes"] == ["the reply of claude-x was cut at max_tokens 32000 (stop_reason max_tokens); not parsed"]
+    assert entry["models"] == elicitor_public_dict(FABLE) and entry["elicitor_model"] == "claude-x"
+
+
+def test_the_ceiling_counts_the_cache_and_stops_before_a_call_that_would_pass_it(tmp_path, monkeypatch, capsys):
+    # call 1: 1,000 * 8 + 2,000 * 40 + 10,000 written * 10 = 188,000 per million, 0.188 USD; before call 2
+    # the spend plus the reserve (the dearest call times one in flight) is 0.376 USD, past 0.25 USD
+    out = tmp_path / "fable.json"
+    reply = dict(input_tokens=1000, output_tokens=2000)
+    mod, sdk, _, _ = _fable_script(monkeypatch, [mock_message('{"flag": true}', cache_write=10_000, **reply),
+                                                 mock_message('{"flag": true}', cache_read=10_000, **reply)])
+    assert mod.main(["--max-usd", "0.25", "--max-in-flight", "1", "--elicitor-model", "claude-x",
+                     "--out", str(out)]) == 6
+    assert len(sdk.requests) == 1
+    assert "stopped: cost stop: spent 0.1880 USD of 0.2500 USD" in capsys.readouterr().err
+
+
+def test_a_run_under_the_ceiling_prices_the_cache_read(tmp_path, monkeypatch, capsys):
+    # call 2 reads the cache: 8,000 + 80,000 + 10,000 * 0.2 = 90,000 per million; 0.188 + 0.090 = 0.278 USD
+    out = tmp_path / "fable.json"
+    reply = dict(input_tokens=1000, output_tokens=2000)
+    mod, _, _, _ = _fable_script(monkeypatch, [mock_message('{"flag": true}', cache_write=10_000, **reply),
+                                               mock_message('{"flag": true}', cache_read=10_000, **reply)])
+    assert mod.main(["--max-usd", "1", "--max-in-flight", "1", "--elicitor-model", "claude-x", "--out", str(out)]) == 0
+    assert "spent 0.2780 USD at list price of 1.0000 USD" in capsys.readouterr().out
+
+
+def test_the_dry_run_for_the_anthropic_model_prints_the_plan_and_builds_no_client(tmp_path, monkeypatch, capsys):
+    mod, sdk, built, keys = _fable_script(monkeypatch, [])
+    out = tmp_path / "fable.json"
+    assert mod.main(["--max-usd", "1", "--dry-run", "--elicitor-model", "claude-x", "--out", str(out)]) == 0
+    assert built == [] and keys == [] and sdk.requests == [] and sdk.built_with == {}
+    assert not out.exists() and not out.with_suffix(".checkpoint.jsonl").exists()
+    printed = capsys.readouterr().out
+    # system "system": round(6 / 2.92) = 2 tokens; scenarios round(52 / 2.92) = 18 tokens
+    assert "dry run, no model call made: 2 calls to claude-x (prompt v12, build build-x)" in printed
+    assert "the system prompt about 2 tokens per call, the scenarios about 18 tokens in all" in printed
+    assert "1 write of 2 tokens at 10.0 USD per million and 1 reads at 0.2 USD per million" in printed
+    # low share: round(1100 / 0.554) = 1986 per call, 3972 in all; 18 * 8 + 2 * 10 + 2 * 0.2 + 3972 * 40 =
+    # 159,044.4 per million with the cache read; 18 * 8 + 4 * 10 + 3972 * 40 = 159,064 with none
+    assert ("reasoning share low 0.446 (not measured on claude-x): 3972 output tokens (1100 visible per call / "
+            "(1 - 0.446)) at 40.0 USD per million: about 0.1590 USD with the cache read, 0.1591 USD with no call "
+            "reading it") in printed
+    assert "reasoning share central 0.82" in printed and "reasoning share high 0.9" in printed
+    assert "ceiling 1.0000 USD" in printed
+
+
+def test_a_model_without_a_row_is_refused_before_any_client(tmp_path, monkeypatch, capsys):
+    mod, sdk, built, keys = _fable_script(monkeypatch, [mock_message()])
+    assert mod.main(["--max-usd", "1", "--elicitor-model", "claude-y", "--out", str(tmp_path / "f.json")]) == 2
+    assert built == [] and keys == [] and sdk.requests == []
+    assert "refusing to elicit: configuration error: no row for model 'claude-y'; no model call made" in \
+        capsys.readouterr().out
+
+
+@pytest.mark.parametrize("price", [None, {"input": 8.0, "output": 40.0, "cache_write_5m": 10.0}])
+def test_a_model_without_a_price_row_or_its_cache_prices_is_refused(tmp_path, monkeypatch, capsys, price):
+    mod, sdk, built, keys = _fable_script(monkeypatch, [mock_message()])
+    if price is None:
+        monkeypatch.setattr(mod, "load_model_prices", lambda: {"g": {"input": 10.0, "output": 50.0}})
+    else:
+        monkeypatch.setattr(mod, "load_model_prices", lambda: {"claude-x": price})
+    for argv in (["--dry-run"], []):
+        assert mod.main(["--max-usd", "1", "--elicitor-model", "claude-x", "--out", str(tmp_path / "f.json"),
+                         *argv]) == 2
+    assert built == [] and keys == [] and sdk.requests == []
+    printed = capsys.readouterr().out
+    if price is None:
+        assert "has no price row for the elicitor model 'claude-x'" in printed
+    else:
+        assert "gives the elicitor model 'claude-x' no cache_read price" in printed
+
+
+def test_a_checkpoint_of_the_generator_of_record_is_not_resumed_by_the_option(tmp_path, monkeypatch, capsys):
+    out = tmp_path / "features.json"
+    mod, _ = _script(monkeypatch, fail_on=ITEMS[1]["system_text"], failure=InferenceBackendUnavailable(6, "HTTP 529"))
+    assert mod.main(["--max-usd", "1", "--out", str(out)]) == 3
+    mod, sdk, built, _ = _fable_script(monkeypatch, [mock_message()])
+    assert mod.main(["--max-usd", "1", "--elicitor-model", "claude-x", "--out", str(out)]) == 2
+    assert "an elicited item was run under different models: model_parameters_sha256" in capsys.readouterr().out
+    assert built == [] and sdk.requests == []

@@ -37,6 +37,26 @@ for the calls in flight (the dearest finished call times --max-in-flight)
 would pass the ceiling; the checkpoint is kept and the exit code is 6. The
 spend of an earlier, stopped run is not in a rerun's count. --dry-run prints
 the priced plan and makes no model call.
+
+B193 (thesis plan sdd/2026-12-02-B193-fable-elicitation, rulings R1 to R8):
+--elicitor-model names a Claude model declared in config/model_parameters.json
+(an anthropic row) and priced in config/model_prices.json with its cache
+prices; the run elicits with AnthropicGenerator, built from that row and
+ANTHROPIC_API_KEY, a comparison set beside the facts of record, never the
+facts of record. Without the option the run is the one above, unchanged.
+With it: the output defaults to
+eval/gold/benchmark_features_full_<prompt version>_<model>.json, with its
+checkpoint beside it (R7); every entry and the output name the model
+declaration of the model that elicited (elicitor_public_dict); the spend counts
+the cache writes and reads at their prices; a refusal or a reply cut by
+max_tokens is recorded on its item (stop) with no facts, the run going on to
+the next item (R5), and the output lists them in stops_by_item; --dry-run
+prices the plan by R8 (2.92 characters per token, the visible reply of
+1,100 tokens over 1 - r for the judge's reasoning shares, and the input as one
+cache write and reads beside the case where no call reads the cache) and
+builds no client. R4's cache premise is one call at a time
+(--max-in-flight 1); with more in flight, the first calls may each write the
+cache.
 """
 
 from __future__ import annotations
@@ -60,17 +80,24 @@ from tere4ai.elicit_features.provisions import ProvisionUnresolved  # noqa: E402
 from tere4ai.eval import harness  # noqa: E402
 from tere4ai.extract_norms.model_clients import (  # noqa: E402
     TERMINAL_POLICY,
+    AnthropicGenerator,
     InferenceBackendRefused,
     InferenceBackendUnavailable,
     OpenAIGenerator,
+    ReplyNotUsable,
     usage_snapshot,
 )
 from tere4ai.graph_store.publication import load_active  # noqa: E402
 from tere4ai.graph_store.served_build import resolve_served  # noqa: E402
 from tere4ai.judge.config import (  # noqa: E402
     ConfigurationError,
+    ModelConfigError,
+    anthropic_api_key,
+    elicitor_public_dict,
+    load_elicitor_parameters,
     load_model_config,
     load_model_prices,
+    missing_cache_prices,
 )
 from tere4ai.parallel_calls import run_in_flight  # noqa: E402
 from tere4ai.rejudge.cost import CostStop, usage_cost, usd  # noqa: E402
@@ -86,6 +113,51 @@ PROMPT_RESUME_KEYS = ("version", "template_sha256", "rendered_sha256", "graph_ve
 # holds the measured ratio and the band
 DRY_RUN_CHARS_PER_TOKEN = 4.0
 DRY_RUN_OUTPUT_TOKENS_PER_CALL = 1100
+# B193 (plan R8), --dry-run with --elicitor-model: characters per token of an
+# anthropic model, chars_per_token_anthropic of scripts/estimate_benchmark_cost.py
+# (measured on Opus 5, whose tokenizer Fable 5.2 shares), and the judge's
+# reasoning shares r of billed output of docs/benchmark_cost_estimate.md (low
+# 0.446 measured at the API default, central 0.82 and high 0.90; none measured
+# on Fable 5.2); billed output per call = the visible reply / (1 - r)
+DRY_RUN_CHARS_PER_TOKEN_ANTHROPIC = 2.92
+DRY_RUN_REASONING_SHARES = (("low", 0.446), ("central", 0.82), ("high", 0.90))
+
+
+def _elicitor_out(prompt_version: str, model: str) -> Path:
+    """B193 (plan R7): the output a run with --elicitor-model writes when --out
+    is not given, named after the prompt version and the model."""
+    return DEFAULT_OUT.with_name(f"benchmark_features_full_{prompt_version}_{model}.json")
+
+
+def _anthropic_dry_run(system: str, texts: list[str], price: dict, model: str, prompt_version: str,
+                       graph_version: str, max_usd: float) -> None:
+    """B193 (plan R8): the priced plan of a run with --elicitor-model."""
+    calls = len(texts)
+    system_tokens = int(round(len(system) / DRY_RUN_CHARS_PER_TOKEN_ANTHROPIC))
+    user_tokens = int(round(sum(len(t) for t in texts) / DRY_RUN_CHARS_PER_TOKEN_ANTHROPIC))
+    reads = max(calls - 1, 0)
+    cached = {"input_tokens": user_tokens,
+              "cache_creation_input_tokens": system_tokens if calls else 0,
+              "cache_read_input_tokens": system_tokens * reads}
+    missed = {"input_tokens": user_tokens, "cache_creation_input_tokens": system_tokens * calls}
+    print(f"dry run, no model call made: {calls} calls to {model} (prompt {prompt_version}, build {graph_version})")
+    print(f"  input at {DRY_RUN_CHARS_PER_TOKEN_ANTHROPIC} characters per token: the system prompt about "
+          f"{system_tokens} tokens per call, the scenarios about {user_tokens} tokens in all at "
+          f"{price['input']} USD per million")
+    print(f"  cache read by every call after the first: 1 write of {system_tokens} tokens at "
+          f"{price['cache_write_5m']} USD per million and {reads} reads at {price['cache_read']} USD per million "
+          f"(one call at a time, --max-in-flight 1)")
+    print(f"  no call reads the cache: {calls} writes of {system_tokens} tokens at {price['cache_write_5m']} USD "
+          "per million")
+    for name, share in DRY_RUN_REASONING_SHARES:
+        billed = int(round(DRY_RUN_OUTPUT_TOKENS_PER_CALL / (1 - share))) * calls
+        output = {"output_tokens": billed}
+        with_cache = usage_cost({**cached, **output}, price)
+        without = usage_cost({**missed, **output}, price)
+        print(f"  reasoning share {name} {share} (not measured on {model}): {billed} output tokens "
+              f"({DRY_RUN_OUTPUT_TOKENS_PER_CALL} visible per call / (1 - {share})) at {price['output']} USD per "
+              f"million: about {usd(with_cache)} USD with the cache read, {usd(without)} USD with no call reading it")
+    print(f"  ceiling {usd(max_usd)} USD")
 
 
 def _max_usd(text: str) -> float:
@@ -105,11 +177,16 @@ def main(argv: list[str] | None = None) -> int:
         "--benchmark", type=Path, default=harness.BENCHMARK_SAMPLE_PATH,
         help="benchmark payload (default: the frozen 32+15 sample)",
     )
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--out", type=Path, default=None,
+                        help="the output (default eval/gold/benchmark_features.json; with --elicitor-model "
+                             "eval/gold/benchmark_features_full_<prompt version>_<model>.json)")
     parser.add_argument(
         "--prompt-version", default=DEFAULT_PROMPT_VERSION,
         help="elicitor prompt version, recorded in the output (default: the elicitor's own)",
     )
+    parser.add_argument("--elicitor-model", default=None,
+                        help="a Claude model declared in config/model_parameters.json that elicits in place of the "
+                             "generator of record, for a comparison set (B193)")
     parser.add_argument("--max-usd", type=_max_usd, required=True,
                         help="ceiling of this run's spend in USD at list price; the run stops before passing it")
     parser.add_argument("--dry-run", action="store_true",
@@ -117,7 +194,8 @@ def main(argv: list[str] | None = None) -> int:
     parallel_calls.add_max_in_flight_argument(parser)
     args = parser.parse_args(argv)
     run_argv = list(sys.argv[1:] if argv is None else argv)
-    OUT = args.out
+    elicitor = args.elicitor_model
+    OUT = args.out or (DEFAULT_OUT if elicitor is None else _elicitor_out(args.prompt_version, elicitor))
     CKPT = OUT.with_suffix(".checkpoint.jsonl")
 
     items = [
@@ -134,10 +212,22 @@ def main(argv: list[str] | None = None) -> int:
             done[e["item_id"]] = e
         print(f"resume: {len(done)} already elicited")
 
-    cfg = load_model_config()
-    # spec F D-F29: the entries and the output name the declaration, so the
-    # cache never mixes items elicited under two (a missing one differs too)
-    models = cfg.as_public_dict()
+    if elicitor is None:
+        cfg = load_model_config()
+        # spec F D-F29: the entries and the output name the declaration, so the
+        # cache never mixes items elicited under two (a missing one differs too)
+        models = cfg.as_public_dict()
+        elicitor_name = cfg.generator_model
+    else:
+        # B193: the named model's own row, never the generator's; the
+        # configuration of the generator of record is not read
+        try:
+            declared = load_elicitor_parameters(elicitor)
+        except ConfigurationError as exc:
+            print(f"refusing to elicit: {exc}; no model call made")
+            return 2
+        models = elicitor_public_dict(declared)
+        elicitor_name = elicitor
     if any((e.get("models") or {}).get("model_parameters_sha256") != models["model_parameters_sha256"]
            for e in done.values()):
         print(f"refusing to resume {CKPT.name}: an elicited item was run under different models: "
@@ -156,11 +246,18 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     dump = loaded.dump
     prices = load_model_prices()
-    if cfg.generator_model not in prices:
-        print(f"refusing to elicit: config/model_prices.json has no price row for the generator model "
-              f"{cfg.generator_model!r}, so the spend cannot be known; no model call made")
+    if elicitor_name not in prices:
+        role = "generator" if elicitor is None else "elicitor"
+        print(f"refusing to elicit: config/model_prices.json has no price row for the {role} model "
+              f"{elicitor_name!r}, so the spend cannot be known; no model call made")
         return 2
-    price = prices[cfg.generator_model]
+    price = prices[elicitor_name]
+    if elicitor is not None and missing_cache_prices(price):
+        # B193 (R3): the client sends cache_control, so the cache prices are needed
+        print(f"refusing to elicit: config/model_prices.json gives the elicitor model {elicitor_name!r} no "
+              f"{' and no '.join(missing_cache_prices(price))} price, so the spend cannot be known; "
+              "no model call made")
+        return 2
     try:
         system, prompt = render_prompt(dump, SNAPSHOTS_DIR, args.prompt_version)
     except ProvisionUnresolved as exc:
@@ -174,6 +271,12 @@ def main(argv: list[str] | None = None) -> int:
               f"{', '.join(differing)}; rerun with the prompt version and the build the checkpoint names to "
               "resume it, or move the checkpoint away to start again")
         return 2
+    if args.dry_run and elicitor is not None:
+        texts = [i.get("system_text") or "" for i in items if i["id"] not in done]
+        texts = [t for t in texts if len(t) >= 10]
+        _anthropic_dry_run(system, texts, price, elicitor, args.prompt_version, prompt["graph_version"],
+                           args.max_usd)
+        return 0
     if args.dry_run:
         texts = [i.get("system_text") or "" for i in items if i["id"] not in done]
         texts = [t for t in texts if len(t) >= 10]
@@ -186,7 +289,15 @@ def main(argv: list[str] | None = None) -> int:
               f"{tokens_out} output tokens ({DRY_RUN_OUTPUT_TOKENS_PER_CALL} per call, reasoning included, "
               f"assumed) at {price['output']} USD per million: about {usd(cost)} USD; ceiling {usd(args.max_usd)} USD")
         return 0
-    generator = OpenAIGenerator(cfg, retry_policy=TERMINAL_POLICY)  # spec F D-F30: a terminal run with a checkpoint waits out an overload
+    if elicitor is None:
+        generator = OpenAIGenerator(cfg, retry_policy=TERMINAL_POLICY)  # spec F D-F30: a terminal run with a checkpoint waits out an overload
+    else:
+        try:
+            api_key = anthropic_api_key()
+        except ModelConfigError as exc:
+            print(f"refusing to elicit: {exc}; no model call made")
+            return 2
+        generator = AnthropicGenerator(declared, api_key, price, retry_policy=TERMINAL_POLICY)
     print(f"calls in flight: at most {args.max_in_flight} (--max-in-flight)", flush=True)
 
     def spent() -> float:
@@ -210,7 +321,7 @@ def main(argv: list[str] | None = None) -> int:
                 "notes": ["no usable system_text; skipped without a model call"],
                 "prompt": prompt,
                 "provenance": "llm_elicited",
-                "elicitor_model": cfg.generator_model,
+                "elicitor_model": elicitor_name,
                 "models": models,
             }, "SKIPPED (no text)"
         try:
@@ -220,6 +331,21 @@ def main(argv: list[str] | None = None) -> int:
             # spec F D-F30, B101 ruling S5: the reason names the item, which is
             # fixed before the rerun, never skipped
             raise InferenceBackendRefused(f"{exc.cause} (item {item['id']})") from exc
+        except ReplyNotUsable as exc:
+            # B193 (R5): a refusal or a cut reply is recorded on the item, with no
+            # facts; it is never sent again or to another model, and the run goes on
+            return {
+                "item_id": item["id"],
+                "features": None,
+                "quotes": {},
+                "dropped": [],
+                "notes": [str(exc)],
+                "prompt": prompt,
+                "stop": exc.as_record(),
+                "provenance": "llm_elicited",
+                "elicitor_model": elicitor_name,
+                "models": models,
+            }, f"STOPPED ({exc.stop_reason})"
         features = result.features
         return {
             "item_id": item["id"],
@@ -229,7 +355,7 @@ def main(argv: list[str] | None = None) -> int:
             "notes": result.notes,
             "prompt": result.prompt,
             "provenance": "llm_elicited",
-            "elicitor_model": cfg.generator_model,
+            "elicitor_model": elicitor_name,
             "models": models,
         }, ("ok" if features else "FAILED")
 
@@ -274,7 +400,7 @@ def main(argv: list[str] | None = None) -> int:
     order = listed + [k for k in done if k not in seen]
     payload = {
         "provenance": "llm_elicited",
-        "elicitor_model": cfg.generator_model,
+        "elicitor_model": elicitor_name,
         "models": models,
         "prompt_version": args.prompt_version,
         "prompt": prompt,
@@ -289,12 +415,20 @@ def main(argv: list[str] | None = None) -> int:
         "quotes_by_item": {k: done[k]["quotes"] for k in order},
         "dropped_by_item": {k: done[k]["dropped"] for k in order},
     }
+    if elicitor is not None:
+        # B193: the comparison set says what it is, and names each item the model
+        # refused or whose reply was cut (R5)
+        payload["comparison_set"] = (f"Elicited by {elicitor} for comparison beside the facts of record "
+                                     "(card B193); not the facts of record.")
+        payload["stops_by_item"] = {k: done[k]["stop"] for k in order if done[k].get("stop")}
     tmp = OUT.with_suffix(".writing.json")
     tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
     tmp.replace(OUT)
     CKPT.unlink(missing_ok=True)
     failed = sum(1 for v in done.values() if not v["features"])
     print(f"wrote {OUT} ({len(done)} items, {failed} failed elicitations)")
+    if elicitor is not None:
+        print(f"of them stopped by the model (a refusal or a cut reply): {len(payload['stops_by_item'])}")
     print(f"spent {usd(spent())} USD at list price of {usd(args.max_usd)} USD; usage {usage_snapshot(generator)}")
     return 0
 

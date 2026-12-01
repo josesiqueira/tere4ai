@@ -49,6 +49,14 @@
    "json_mode": "sent",
    "documentation": {"url": "https://developers.openai.com/api/docs/models/gpt-6-luna", "read_on": "2026-10-13"},
    "note": "The model of the build 2026-10-13-gpt-6-luna-1, both generator and judge, on Jose's decision of 2026-10-13 (\"at this moment just put gpt-6-luna to be the reviewer too, we are just checking the whole build\"); not a B74 instrument. Read 2026-10-13 on the model page above: \"`reasoning.effort` supports `none`, `low`, `medium` (default), `high`, `xhigh`, and `max`.\"; its supported features list \"structured_outputs\"; Chat Completions \"Supported\". Effort high: the level spec F D-F22, as amended 2026-10-12 (B167), sets for every instrument. Temperature N/A: the dashboard's declaration for this model (tere4ai-dashboard src/lib/experiment/prices.json, read 2026-10-12), and the GPT-6 guide for gpt-6-astra, gpt-6-sol and gpt-6-luna: \"When reasoning effort is not `none`, remove `temperature`, `top_p`, and `top_logprobs`.\" JSON mode sent: as for gpt-6-astra and gpt-6-sol."
+  },
+  "claude-fable-5-2": {
+   "inference_backend": "anthropic",
+   "temperature": "N/A",
+   "effort": "high",
+   "json_mode": "N/A",
+   "documentation": {"url": "https://platform.claude.com/docs/en/models/fable-5-2/migration-guide", "read_on": "2026-12-02"},
+   "note": "The elicitor of the comparison set of card B193 (scripts/elicit_benchmark_features.py --elicitor-model), beside the facts the generator of record elicited; not a generator or judge of the build. Read 2026-12-02 on the model developer's documentation. Temperature N/A: \"Omit `temperature`, `top_p`, and `top_k`, as on Claude Fable 5.1.\" (the migration guide above). Effort high: \"All five effort levels are supported, and the default is `high`, unchanged from Claude Fable 5.1.\" (the migration guide above), and the effort page, https://platform.claude.com/docs/en/build-with-claude/effort: \"Start with `high`. Most of the gain in capability is already present at `high`, and above it, gains are uneven and depend on the task.\"; high is also the level spec F D-F22 sets for every instrument, so the two elicitations differ only in the model. JSON mode N/A: the Anthropic clients send no JSON mode parameter. No thinking parameter is sent: the model always thinks, and its thinking counts against max_tokens."
   }
  }
 }

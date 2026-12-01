@@ -8,7 +8,10 @@ The generator (norm extraction) runs on the OpenAI family and the extraction
 judge runs on an independent non-OpenAI family (Anthropic Claude), because
 same-family judges have correlated failure modes (architecture.md Section 7,
 decided 2026-07-08). All model ids come from tere4ai.judge.config.ModelConfig,
-never hardcoded here. API keys are used to construct SDK clients and are
+never hardcoded here. B193: AnthropicGenerator elicits the benchmark's facts
+with a Claude model the caller names (scripts/elicit_benchmark_features.py
+--elicitor-model), a comparison set beside the generator of record; no served
+tool builds it. API keys are used to construct SDK clients and are
 never logged or echoed.
 """
 
@@ -25,11 +28,13 @@ from typing import Protocol
 
 from tere4ai.judge.config import (
     NOT_APPLICABLE,
+    ConfigurationError,
     DeclaredParameterRefused,
     DemoJudgeConfig,
     GeneratorConfig,
     ModelConfig,
     ModelParameters,
+    missing_cache_prices,
 )
 
 
@@ -519,7 +524,28 @@ class OpenAIDemoJudge(OpenAIGenerator):
         self._client = OpenAI(api_key=cfg.api_key, max_retries=0)
 
 
-class AnthropicJudge(_SamplingRecord):
+class _AnthropicRequests(_SamplingRecord):
+    """What the two Anthropic clients share: the inference backend, the absent
+    JSON mode parameter and the reading of a refused declared parameter."""
+
+    inference_backend = "anthropic"
+
+    @property
+    def json_mode(self) -> str:
+        """The Anthropic clients have no JSON mode parameter; every anthropic row declares N/A."""
+        return NOT_APPLICABLE
+
+    @staticmethod
+    def _parameter_named(exc: BaseException, kwargs: dict) -> str | None:
+        message = str(exc)
+        if "temperature" in kwargs and "temperature" in message:
+            return "temperature"
+        if "output_config" in kwargs and ("effort" in message or "output_config" in message):
+            return "effort"
+        return None
+
+
+class AnthropicJudge(_AnthropicRequests):
     """Judge client (independent Claude family, cfg.judge_model).
 
     Sends the model's declared temperature (0) and effort (output_config),
@@ -539,8 +565,6 @@ class AnthropicJudge(_SamplingRecord):
     the retry policy is the caller's (spec F D-F30).
     """
 
-    inference_backend = "anthropic"
-
     def __init__(self, cfg: ModelConfig, max_tokens: int = 16000, retry_policy: RetryPolicy = SERVICE_POLICY):
         import anthropic  # imported lazily so offline tests need no SDK
 
@@ -550,11 +574,6 @@ class AnthropicJudge(_SamplingRecord):
         self._retry_policy = retry_policy
         self._max_tokens = max_tokens
         self._client = anthropic.Anthropic(api_key=cfg.judge_api_key, max_retries=0)
-
-    @property
-    def json_mode(self) -> str:
-        """The judge client has no JSON mode parameter; every anthropic row declares N/A."""
-        return NOT_APPLICABLE
 
     def _request_kwargs(self, system: str, user: str) -> dict:
         kwargs: dict = dict(
@@ -571,21 +590,130 @@ class AnthropicJudge(_SamplingRecord):
                 kwargs["output_config"] = {"effort": declared.effort}
         return kwargs
 
-    @staticmethod
-    def _parameter_named(exc: BaseException, kwargs: dict) -> str | None:
-        message = str(exc)
-        if "temperature" in kwargs and "temperature" in message:
-            return "temperature"
-        if "output_config" in kwargs and ("effort" in message or "output_config" in message):
-            return "effort"
-        return None
-
     def complete(self, system: str, user: str) -> str:
         kwargs = self._request_kwargs(system, user)
         response = self._send(lambda: self._client.messages.create(**kwargs),
                               lambda exc: self._parameter_named(exc, kwargs))
         self._count_reply(getattr(response, "usage", None), "input_tokens", "output_tokens",
                           ("output_tokens_details", "thinking_tokens"))
+        return "".join(
+            block.text for block in response.content if getattr(block, "type", "") == "text"
+        )
+
+
+# B193: the stop reasons whose reply is the model's whole answer; any other
+# (refusal, max_tokens, model_context_window_exceeded, ...) is ReplyNotUsable.
+USABLE_STOP_REASONS = ("end_turn", "stop_sequence")
+CACHE_USAGE_KEYS = ("cache_creation_input_tokens", "cache_read_input_tokens")
+
+
+class ReplyNotUsable(Exception):
+    """B193 (plan R5): the inference backend answered, but the reply is not an
+    answer to parse: the model refused (stop_reason "refusal", with the
+    category stop_details gives when it gives one) or the reply was cut
+    (stop_reason "max_tokens" and any other stop reason outside
+    USABLE_STOP_REASONS). The reply was billed and is counted in the usage;
+    it is never parsed, never sent again and never sent to another model.
+    Not a RuntimeError or ValueError, so no parse handler absorbs it; the
+    caller records it on the item and goes on to the next one."""
+
+    def __init__(self, model: str, stop_reason: str | None, category: str | None = None,
+                 explanation: str | None = None, max_tokens: int | None = None):
+        self.model, self.stop_reason, self.category, self.explanation = model, stop_reason, category, explanation
+        if stop_reason == "refusal":
+            text = f"{model} refused the request (stop_reason refusal, category {category or 'not given'})"
+        elif stop_reason == "max_tokens":
+            text = f"the reply of {model} was cut at max_tokens {max_tokens} (stop_reason max_tokens); not parsed"
+        else:
+            text = f"the reply of {model} ended with stop_reason {stop_reason}; not parsed"
+        super().__init__(text)
+
+    def as_record(self) -> dict[str, str | None]:
+        return {"stop_reason": self.stop_reason, "category": self.category, "explanation": self.explanation}
+
+
+class AnthropicGenerator(_AnthropicRequests):
+    """A generator client on the anthropic backend for a model the caller names
+    and config/model_parameters.json declares (B193: the benchmark's facts by
+    claude-fable-5-2, a comparison set beside the generator of record).
+
+    It sends the declared effort (output_config) and temperature only where
+    the row declares them, and no thinking parameter (Fable 5.2 always thinks
+    and refuses any thinking setting other than adaptive). The system prompt
+    is one text block with cache_control ephemeral, the 5 minute cache (plan
+    R4), so calls that share it read what the call before wrote; a price row
+    without both cache prices is refused before any call (plan R3). The reply
+    is read by streaming with max_tokens 32000 by default (plan R6), since the
+    model's thinking counts against max_tokens. A refusal or a cut reply is
+    ReplyNotUsable (plan R5); no fallbacks parameter is sent, so a refused
+    request never goes to another model. .usage holds the counts of the
+    other clients plus cache_creation_input_tokens and cache_read_input_tokens,
+    which Anthropic's input_tokens leaves out. The SDK's own retries are off
+    (max_retries=0); the retry policy is the caller's (spec F D-F30). The API
+    key is used to build the SDK client only.
+    """
+
+    def __init__(self, parameters: ModelParameters, api_key: str, price: dict, max_tokens: int = 32000,
+                 retry_policy: RetryPolicy = SERVICE_POLICY):
+        if parameters.inference_backend != "anthropic":
+            raise ConfigurationError(
+                f"configuration error: {parameters.model_id!r} is declared with inference backend "
+                f"{parameters.inference_backend}, but the anthropic generator is configured to use it")
+        missing = missing_cache_prices(price)
+        if missing:
+            raise ConfigurationError(
+                f"configuration error: config/model_prices.json gives {parameters.model_id!r} no "
+                f"{' and no '.join(missing)} price; the client sends cache_control, so its spend cannot be known; "
+                "no model call made")
+        import anthropic  # imported lazily so offline tests need no SDK
+
+        self.model = parameters.model_id
+        self.usage = {**_new_usage(), **{key: 0 for key in CACHE_USAGE_KEYS}}
+        self._declared = parameters
+        self._retry_policy = retry_policy
+        self._max_tokens = max_tokens
+        self._client = anthropic.Anthropic(api_key=api_key, max_retries=0)
+
+    def _request_kwargs(self, system: str, user: str) -> dict:
+        kwargs: dict = dict(
+            model=self.model,
+            max_tokens=self._max_tokens,
+            system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+            messages=[{"role": "user", "content": user}],
+        )
+        declared = self._declared
+        if declared is not None:
+            if declared.temperature != NOT_APPLICABLE:
+                kwargs["temperature"] = 0
+            if declared.effort != NOT_APPLICABLE:
+                kwargs["output_config"] = {"effort": declared.effort}
+        return kwargs
+
+    def _count_cache(self, reported: object) -> None:
+        if reported is None:
+            return
+        with self._usage_lock:
+            for key in CACHE_USAGE_KEYS:
+                value = getattr(reported, key, None)
+                if isinstance(value, int):
+                    self.usage[key] = self.usage.get(key, 0) + value
+
+    def complete(self, system: str, user: str) -> str:
+        kwargs = self._request_kwargs(system, user)
+
+        def request():
+            with self._client.messages.stream(**kwargs) as stream:
+                return stream.get_final_message()
+
+        response = self._send(request, lambda exc: self._parameter_named(exc, kwargs))
+        reported = getattr(response, "usage", None)
+        self._count_reply(reported, "input_tokens", "output_tokens", ("output_tokens_details", "thinking_tokens"))
+        self._count_cache(reported)
+        stop_reason = getattr(response, "stop_reason", None)
+        if stop_reason not in USABLE_STOP_REASONS:
+            details = getattr(response, "stop_details", None)
+            raise ReplyNotUsable(self.model, stop_reason, getattr(details, "category", None),
+                                 getattr(details, "explanation", None), self._max_tokens)
         return "".join(
             block.text for block in response.content if getattr(block, "type", "") == "text"
         )

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "about": "Published prices per model id, USD per million tokens, as decimal strings (the discipline of config/model_parameters.json, spec F D-F29). The table selects nothing: .env names the models. pricing.url is the inference backend's price page the row was read from (https) and pricing.read_on the day it was read (YYYY-MM-DD); a row without both is refused, and so is a model the environment names without a row. batch_input and batch_output are the Batch API prices. quote holds the inference backend's own lines the figures were copied from.",
+  "about": "Published prices per model id, USD per million tokens, as decimal strings (the discipline of config/model_parameters.json, spec F D-F29). The table selects nothing: .env names the models. pricing.url is the inference backend's price page the row was read from (https) and pricing.read_on the day it was read (YYYY-MM-DD); a row without both is refused, and so is a model the environment names without a row. batch_input and batch_output are the Batch API prices. quote holds the inference backend's own lines the figures were copied from. cache_write_5m and cache_read (B193) are the 5 minute prompt cache write and the cache read prices; a row may leave both out, and a client that sends cache_control is refused when its row lacks either.",
   "models": {
     "claude-opus-5-5": {
       "inference_backend": "anthropic",
@@ -61,6 +61,18 @@
       "batch_output": "0.25",
       "pricing": {"url": "https://developers.openai.com/api/docs/pricing", "read_on": "2026-10-13"},
       "quote": "The model of the build 2026-10-13-gpt-6-luna-1, not a B74 instrument. Standard: \"| gpt-6-luna | $0.10 | $0.01 | $0.125 | $0.50 | $0.20 | $0.02 | $0.25 | $0.75 |\" (short context input $0.10 and output $0.50 per million tokens; long context input $0.20 and output $0.75); Batch: \"| gpt-6-luna | $0.05 | $0.005 | $0.0625 | $0.25 | $0.10 | $0.01 | $0.125 | $0.375 |\". \"Short context: ≤272K input tokens. Long context: >272K input tokens.\""
+    },
+    "claude-fable-5-2": {
+      "inference_backend": "anthropic",
+      "currency": "USD",
+      "input": "8.00",
+      "output": "40.00",
+      "batch_input": "4.00",
+      "batch_output": "20.00",
+      "cache_write_5m": "10.00",
+      "cache_read": "0.20",
+      "pricing": {"url": "https://platform.claude.com/docs/en/about-claude/pricing", "read_on": "2026-12-02"},
+      "quote": "The elicitor of the comparison set of card B193, not a B74 instrument. Model pricing row: \"| Claude Fable 5.2 | $8 / MTok | $10 / MTok | $16 / MTok | $0.20 / MTok<sup>1</sup> | $40 / MTok |\" (base input, 5m cache writes, 1h cache writes, cache hits and refreshes, output). Batch: \"| Claude Fable 5.2 | $4 / MTok | $20 / MTok |\". cache_write_5m is the 5m cache write price and cache_read the cache hit price; the 1h cache write price is not held, since no client sends the 1 hour cache."
     }
   }
 }

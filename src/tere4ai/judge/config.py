@@ -425,6 +425,11 @@ def load_model_config(env: dict[str, str] | None = None, parameters_path: Path |
 MODEL_PRICES_FILE = "config/model_prices.json"
 MODEL_PRICES_PATH = Path(__file__).resolve().parents[3] / MODEL_PRICES_FILE
 PRICE_KEYS: tuple[str, ...] = ("input", "output", "batch_input", "batch_output")
+# B193 (plan R3): the prompt cache prices, USD per million tokens, the 5 minute
+# cache write and the cache read. A row may hold both, one or neither; a client
+# that sends cache_control is refused before any call when its row lacks
+# either (missing_cache_prices), since its spend could not be known.
+CACHE_PRICE_KEYS: tuple[str, ...] = ("cache_write_5m", "cache_read")
 GENERATOR_VARIABLE = "TERE4AI_GENERATOR_MODEL"
 DEMO_JUDGE_VARIABLE = "TERE4AI_DEMO_JUDGE_MODEL"
 SIGNING_KEY_VARIABLE = "TERE4AI_ANSWER_SIGNING_KEY"
@@ -445,6 +450,14 @@ def price_problem(row: Any) -> str | None:
                 return f"{key} is negative"
         except (KeyError, TypeError, ValueError):
             return f"{key} is missing or is not a decimal string"
+    for key in CACHE_PRICE_KEYS:
+        if key not in row:
+            continue
+        try:
+            if float(row[key]) < 0:
+                return f"{key} is negative"
+        except (TypeError, ValueError):
+            return f"{key} is not a decimal string"
     pricing = row.get("pricing")
     if not isinstance(pricing, dict):
         return "no pricing page (https) and no day it was read (YYYY-MM-DD)"
@@ -465,10 +478,11 @@ def price_problem(row: Any) -> str | None:
 
 def load_model_prices(path: Path | None = None) -> dict[str, dict[str, Any]]:
     """The price rows of config/model_prices.json keyed by model id, every row
-    checked; the four prices come back as floats (USD per million tokens).
-    Raises ConfigurationError naming every refused row. (Moved here from
-    scripts/estimate_benchmark_cost.py, which imports it, so the demo judge's
-    configuration reads the same table, DEC-24.)"""
+    checked; the four prices, and the cache prices a row holds (B193), come
+    back as floats (USD per million tokens). Raises ConfigurationError naming
+    every refused row. (Moved here from scripts/estimate_benchmark_cost.py,
+    which imports it, so the demo judge's configuration reads the same table,
+    DEC-24.)"""
     path = path or MODEL_PRICES_PATH
     where = MODEL_PRICES_FILE if path == MODEL_PRICES_PATH else path.name
     try:
@@ -486,8 +500,53 @@ def load_model_prices(path: Path | None = None) -> dict[str, dict[str, Any]]:
                 if (problem := price_problem(row)) is not None]
     if problems:
         raise ConfigurationError(f"configuration error: {where} has refused rows: " + "; ".join(problems))
-    return {model_id: {**row, **{key: float(row[key]) for key in PRICE_KEYS}}
+    return {model_id: {**row, **{key: float(row[key]) for key in (*PRICE_KEYS, *CACHE_PRICE_KEYS) if key in row}}
             for model_id, row in data["models"].items()}
+
+
+def missing_cache_prices(price: dict[str, Any]) -> list[str]:
+    """The cache prices (CACHE_PRICE_KEYS) a price row does not hold (B193)."""
+    return [key for key in CACHE_PRICE_KEYS if key not in price]
+
+
+def load_elicitor_parameters(model_id: str, parameters_path: Path | None = None) -> ModelParameters:
+    """The declared row of the model scripts/elicit_benchmark_features.py
+    --elicitor-model names (B193): an anthropic row of
+    config/model_parameters.json with its documentation page and day, refused
+    (ConfigurationError) when the table has no row for it or the row names
+    another inference backend. load_model_config is not used, so its rule that
+    the generator is an openai model is unchanged for every other caller."""
+    path = parameters_path or MODEL_PARAMETERS_PATH
+    return declaration_for(load_model_parameters(path), model_id, "anthropic", _where(path))
+
+
+def elicitor_public_dict(parameters: ModelParameters) -> dict[str, str]:
+    """The model declaration a run with --elicitor-model records on every
+    checkpoint entry and in its output (B193): the model that elicited, its
+    declared parameters and the SHA-256 of its row (canonical JSON,
+    documentation included), which a resume compares as it compares
+    model_parameters_sha256 of ModelConfig.as_public_dict."""
+    row = {"elicitor": {"model_id": parameters.model_id, **parameters.as_row()}}
+    digest = hashlib.sha256(json.dumps(row, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+    return {
+        "elicitor_model": parameters.model_id,
+        "elicitor_inference_backend": parameters.inference_backend,
+        "elicitor_effort": parameters.effort,
+        "elicitor_temperature": parameters.temperature,
+        "elicitor_json_mode": parameters.json_mode,
+        "model_parameters_sha256": digest,
+    }
+
+
+def anthropic_api_key(env: dict[str, str] | None = None) -> str:
+    """ANTHROPIC_API_KEY, read when a client is built (B193); refused
+    (ModelConfigError) when unset, never logged, never returned in a message."""
+    env = _environment(env)
+    key = env.get("ANTHROPIC_API_KEY", "")
+    if not key:
+        raise ModelConfigError("missing model configuration: ANTHROPIC_API_KEY (the Anthropic API key). Set it in "
+                               ".env (see .env.example); the pipeline never falls back to defaults.")
+    return key
 
 
 def _environment(env: dict[str, str] | None) -> dict[str, str]:

@@ -211,13 +211,16 @@ def test_the_script_names_no_model():
 def test_the_repository_price_file_loads_and_each_row_reads_its_day():
     prices = est.load_model_prices(PRICES_PATH)
     assert set(prices) == {"claude-opus-5-5", "gpt-6-astra", "gpt-6-sol", "gpt-5.6-luna", "gpt-5.6-terra",
-                           "gpt-6-luna"}
+                           "gpt-6-luna", "claude-fable-5-2"}
     # DEC-24: gpt-6-sol, the demo judge, read on the day its row was written
     # (D-G74 was decided 2026-10-06, so not before); gpt-5.6-luna and
     # gpt-5.6-terra, the B88 rehearsal models, read 2026-10-12; gpt-6-luna, the
-    # model of the build 2026-10-13-gpt-6-luna-1, read 2026-10-13; the others 2026-10-04
+    # model of the build 2026-10-13-gpt-6-luna-1, read 2026-10-13; claude-fable-5-2,
+    # the elicitor of B193's comparison set, read 2026-12-02; the others 2026-10-04
     for model, row in prices.items():
-        if model == "gpt-6-sol":
+        if model == "claude-fable-5-2":
+            assert row["pricing"]["read_on"] == "2026-12-02"
+        elif model == "gpt-6-sol":
             assert row["pricing"]["read_on"] >= "2026-10-06"
         elif model in ("gpt-5.6-luna", "gpt-5.6-terra"):
             assert row["pricing"]["read_on"] == "2026-10-12"
