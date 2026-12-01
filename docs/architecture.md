@@ -3565,8 +3565,9 @@ decision on how the prompt changes and claims no literature grounding.
   exculpating or qualifying facts of Article 5, named in rule 2, are
   never answered false only because the stated scope excludes their
   practice (left out when the practice is answered false from the
-  scope) and are answered true or false from what the text states, as
-  each one's line says; and the passages that taught the model to leave
+  scope, unless the text states them) and are answered true or false
+  from what the text states, as each one's line says; and the passages
+  that taught the model to leave
   every fact out are rewritten, a condition of a listed use and the
   safety facts' omit sentence yielding to rule 2. (2) "2. a": a tool
   that takes one input through a form, a selection or an upload and
@@ -3631,7 +3632,7 @@ decision on how the prompt changes and claims no literature grounding.
   facts elicited with v11 or earlier are refused by scripts/run_ablations.py
   in a run that names them, until a new elicitation with v12, a paid run
   that needs the owner's word. Prompt v12 has not been run with a model.
-  The template is 47,521 characters (v11: 28,593).
+  The template is 47,584 characters (v11: 28,593).
   Defense: a fact whose prompt line says when it is true but not when it
   is false or left out is answered by the model's own reading, and three
   passages of v11 told the model to leave out facts rule 2 allowed it to

@@ -269,7 +269,8 @@ SENTENCES = {
         "exploits_vulnerabilities stay out unless the text settles them."),
     "rule 2: never a qualifying fact": (
         "are never answered false only because the stated scope excludes their practice: when the practice is "
-        "answered false from the scope, they are left out. Each is answered true or false from what the text "
+        "answered false from the scope, they are left out unless the text states them. Each is answered true or "
+        "false from what the text "
         "states, as its own line says, and omitted when the text states neither."),
     "edit B": "a stated scope that plainly excludes the provision decides against it (rule 2).",
     # The form tool (reader 2 edit G, Jose's "2. a").
@@ -358,6 +359,12 @@ def test_rule_2_names_the_seven_exculpating_or_qualifying_facts():
     assert [name for name in QUALIFYING if name not in rule] == []
     assert SENTENCES["rule 2: never a qualifying fact"] in rule
     assert "as its line below says" not in _flat(V12)
+
+
+def test_the_stored_set_case_is_marked_as_this_prompts_own_reading():
+    flat = _flat(V12)
+    assert ("a list of recommendations, and, as this prompt's own reading, items the description says are taken "
+            "from a stored set or a database)") in flat
 
 
 def test_a_condition_of_a_listed_use_yields_to_rule_2():
