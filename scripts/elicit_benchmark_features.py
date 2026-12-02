@@ -416,8 +416,9 @@ def main(argv: list[str] | None = None) -> int:
     except (InferenceBackendUnavailable, InferenceBackendRefused) as exc:
         # spec F D-F30: the checkpoint stays; re-running the same command resumes
         print(f"stopped: {exc}", file=sys.stderr)
+        # B193: every stop reports what the run spent, as the cost stop does
         print(f"the checkpoint {CKPT.name} is kept ({sum(i['id'] in done for i in items)} of {len(items)} "
-              "items done); continue with:", file=sys.stderr)
+              f"items done); this run spent {usd(spent())} USD at list price; continue with:", file=sys.stderr)
         print("  " + shlex.join([".venv/bin/python", "scripts/elicit_benchmark_features.py", *run_argv]),
               file=sys.stderr)
         return 3 if isinstance(exc, InferenceBackendUnavailable) else 5

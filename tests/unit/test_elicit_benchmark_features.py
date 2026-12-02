@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import re
 import shlex
 from pathlib import Path
 
@@ -105,7 +106,8 @@ def test_a_backend_stop_keeps_the_checkpoint_prints_the_resume_and_a_rerun_finis
     assert not out.exists()
     err = capsys.readouterr().err
     assert "stopped: inference backend unavailable after 6 attempts: HTTP 529" in err
-    assert f"the checkpoint {ckpt.name} is kept (1 of 2 items done); continue with:" in err
+    assert re.search(rf"the checkpoint {re.escape(ckpt.name)} is kept \(1 of 2 items done\); "
+                     r"this run spent \d+\.\d{4} USD at list price; continue with:", err)
     assert "  " + shlex.join([".venv/bin/python", "scripts/elicit_benchmark_features.py", *argv]) in err
     mod, _ = _script(monkeypatch)
     assert mod.main(argv) == 0
