@@ -14,11 +14,14 @@ from tests.fixtures.model_parameters import declared, write_table
 from tests.unit.anthropic_mock_sdk import FailsMidStream, install, message
 
 from tere4ai.extract_norms.model_clients import (
+    GENERATOR_MAX_TOKENS,
+    REQUEST_FRAMING_TOKENS,
     SERVICE_POLICY,
     USAGE_KEYS,
     AnthropicGenerator,
     AnthropicJudge,
     ReplyNotUsable,
+    request_worst_case_usd,
     strip_json_fence,
 )
 from tere4ai.judge.config import (
@@ -227,10 +230,10 @@ def test_the_api_key_is_refused_when_unset_and_never_named_by_value():
 
 # Fix round 1 of B193 task 1
 
-# F1: the ceiling is checked before every physical request. A request of 292 + 292
-# characters is ceil(584 / 2.92) = 200 input tokens; its worst case is those tokens at
-# the cache write price and max_tokens at the output price:
-# 200 * 10 + 32,000 * 40 = 1,282,000 per million, 1.282 USD.
+# F1: the ceiling is checked before every physical request. Fix round 2 (G1): the
+# worst case of a request of 292 + 292 characters (584 UTF-8 bytes) is 584 + 2,000
+# framing tokens at the cache write price and max_tokens at the output price:
+# 2,584 * 10 + 32,000 * 40 = 1,305,840 per million, 1.30584 USD.
 SYSTEM, USER = "s" * 292, "u" * 292
 
 
@@ -243,10 +246,10 @@ def test_a_request_whose_worst_case_would_pass_the_ceiling_is_never_sent(monkeyp
 
 def test_the_ceiling_counts_what_was_spent_before_each_request(monkeypatch):
     # after one reply (50 * 8 + 200 * 40 = 8,400 per million, 0.0084 USD) the second
-    # request's worst case brings the total to 1.2904 USD, past 1.29
-    client, sdk = _client(monkeypatch, [message(), message()], max_usd=1.29)
+    # request's worst case brings the total to 1.31424 USD, past 1.31
+    client, sdk = _client(monkeypatch, [message(), message()], max_usd=1.31)
     client.complete(SYSTEM, USER)
-    with pytest.raises(CostStop, match="spent 0.0084 USD of 1.2900 USD"):
+    with pytest.raises(CostStop, match="spent 0.0084 USD of 1.3100 USD"):
         client.complete(SYSTEM, USER)
     assert len(sdk.requests) == 1
 
@@ -255,9 +258,10 @@ def test_a_retry_of_the_retry_policy_is_checked_against_the_ceiling_too(monkeypa
     class Overloaded(Exception):
         status_code = 529
 
-    # the failed attempt reported no usage, so it counts as its 200 input tokens at the
-    # cache write price (0.002 USD); the retry's worst case would then pass 1.283 USD
-    client, sdk = _client(monkeypatch, [Overloaded("busy"), message()], max_usd=1.283)
+    # the failed attempt reported no usage, so it counts as its estimated 200 input tokens
+    # (584 / 2.92) at the cache write price (0.002 USD); the retry's worst case would then
+    # bring the total to 1.30784 USD, past 1.307
+    client, sdk = _client(monkeypatch, [Overloaded("busy"), message()], max_usd=1.307)
     with pytest.raises(CostStop):
         client.complete(SYSTEM, USER)
     assert len(sdk.requests) == 1 and client.usage["unreported_attempts"] == 1
@@ -334,3 +338,35 @@ def test_one_surrounding_fence_is_taken_off_and_anything_else_is_unchanged(reply
 def test_a_fenced_reply_reaches_the_caller_without_its_fence(monkeypatch):
     client, _ = _client(monkeypatch, [message('```json\n{"features": {}}\n```')])
     assert json.loads(client.complete("s", "u")) == {"features": {}}
+
+
+
+# Fix round 2 of B193 task 1
+
+def test_the_worst_case_is_an_upper_bound_not_the_measured_average(monkeypatch):
+    """G1, the Codex probe: a reply reporting more input tokens than characters over 2.92
+    (584 for 584 characters) and 32,000 output tokens. Call 1 costs 584 * 8 + 32,000 * 40 =
+    1,284,672 per million. Before call 2 the average would have given 200 * 10 + 1,280,000 =
+    1,282,000, a total of 2.566672 USD, under 2.58; the upper bound gives 2,584 * 10 +
+    1,280,000 = 1,305,840, a total of 2.590512 USD, past it, so call 2 is never sent."""
+    probe = message(input_tokens=584, output_tokens=32_000)
+    client, sdk = _client(monkeypatch, [probe, probe], max_usd=2.58)
+    client.complete(SYSTEM, USER)
+    with pytest.raises(CostStop, match="spent 1.2847 USD of 2.5800 USD"):
+        client.complete(SYSTEM, USER)
+    assert len(sdk.requests) == 1
+
+
+def test_the_worst_case_counts_utf8_bytes_and_the_framing(monkeypatch):
+    # "é" is 2 UTF-8 bytes: 100 of them are 200 bytes, so 2,200 tokens at 10 and 32,000 at 40
+    assert request_worst_case_usd("é" * 100, "", PRICE, 32_000) == pytest.approx((2_200 * 10 + 32_000 * 40) / 1e6)
+    assert REQUEST_FRAMING_TOKENS == 2_000 and GENERATOR_MAX_TOKENS == 32_000
+
+
+@pytest.mark.parametrize(("reply", "expected"), [
+    ('```json\r\n{"a": 1}\r\n```', '{"a": 1}'),
+    ('```json\r\n{"a": 1,\r\n "b": 2}\r\n```\r\n', '{"a": 1,\r\n "b": 2}'),
+    ('```\r\n{"a": 1}\r\n```', '{"a": 1}'),
+])
+def test_a_fence_with_crlf_line_endings_is_taken_off_and_the_text_inside_kept(reply, expected):
+    assert strip_json_fence(reply) == expected

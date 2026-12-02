@@ -614,9 +614,9 @@ USABLE_STOP_REASONS = ("end_turn", "stop_sequence")
 CACHE_USAGE_KEYS = ("cache_creation_input_tokens", "cache_read_input_tokens")
 # B193 fix round 1 (F1, F3): characters per token of an anthropic model,
 # chars_per_token_anthropic of scripts/estimate_benchmark_cost.py (measured on
-# Opus 5, whose tokenizer Fable 5.2 shares), for the input of one request when
-# the backend reported none: the worst case the ceiling checks before a request
-# and the estimate of a failed attempt that reported no usage.
+# Opus 5, whose tokenizer Fable 5.2 shares), for the estimated input of a failed
+# attempt that reported no usage (the ceiling's worst case is not an average:
+# request_worst_case_usd, fix round 2).
 CHARS_PER_TOKEN_ANTHROPIC = 2.92
 # F3: what AnthropicGenerator counts for an attempt that failed:
 # failed_attempts_with_usage, the attempts whose usage the stream had reported
@@ -626,8 +626,24 @@ CHARS_PER_TOKEN_ANTHROPIC = 2.92
 # prices at the cache write price.
 FAILED_ATTEMPT_KEYS = ("failed_attempts_with_usage", "unreported_attempts", "unreported_input_tokens")
 # F4: one markdown fence around the whole reply (```json or ``` with nothing
-# else on its line, then the closing ```), with no fence inside it.
-_JSON_FENCE = re.compile(r"\A\s*```(?:json)?[ \t]*\n((?:(?!```).)*?)\n?[ \t]*```\s*\Z", re.DOTALL)
+# else on its line, then the closing ```), with no fence inside it; fix round 2
+# (G2): the line endings around the fences may be CRLF.
+_JSON_FENCE = re.compile(r"\A\s*```(?:json)?[ \t]*\r?\n((?:(?!```).)*?)(?:\r?\n)?[ \t]*```\s*\Z", re.DOTALL)
+# Fix round 2 (G1): the admission check's worst case of one request is a true
+# upper bound, never the measured average: no token is shorter than one UTF-8
+# byte, so the input is at most its UTF-8 byte count (system plus user), plus
+# REQUEST_FRAMING_TOKENS for what the request adds around the text (roles,
+# blocks, the system's framing), all at the cache write price, as if the
+# request missed the cache; and max_tokens at the output price.
+REQUEST_FRAMING_TOKENS = 2_000
+GENERATOR_MAX_TOKENS = 32_000
+
+
+def request_worst_case_usd(system: str, user: str, price: dict, max_tokens: int) -> float:
+    """G1: the most one request can cost, in USD at list price, for the ceiling."""
+    input_tokens = len(system.encode("utf-8")) + len(user.encode("utf-8")) + REQUEST_FRAMING_TOKENS
+    return (input_tokens * float(price["cache_write_5m"])
+            + max_tokens * float(price["output"])) / TOKENS_PER_PRICE_UNIT
 
 
 def strip_json_fence(text: str) -> str:
@@ -694,13 +710,14 @@ class AnthropicGenerator(_AnthropicRequests):
     attempt, a retry and an elicitor's second attempt included, the client
     raises CostStop, sending nothing, when the spend so far (usage_cost of its
     usage, the failed attempts included) plus the worst case of that request
-    would pass it. The worst case is the request's input (estimated_input_tokens)
-    at the cache write price, as if it missed the cache, and max_tokens at the
+    would pass it. The worst case is request_worst_case_usd (fix round 2, G1):
+    the request's input as its UTF-8 byte count plus REQUEST_FRAMING_TOKENS at
+    the cache write price, as if it missed the cache, and max_tokens at the
     output price. A reply wrapped in one markdown fence is returned without it
     (strip_json_fence, F4).
     """
 
-    def __init__(self, parameters: ModelParameters, api_key: str, price: dict, max_tokens: int = 32000,
+    def __init__(self, parameters: ModelParameters, api_key: str, price: dict, max_tokens: int = GENERATOR_MAX_TOKENS,
                  retry_policy: RetryPolicy = SERVICE_POLICY, max_usd: float | None = None):
         if parameters.inference_backend != "anthropic":
             raise ConfigurationError(
@@ -747,16 +764,16 @@ class AnthropicGenerator(_AnthropicRequests):
                 if isinstance(value, int):
                     self.usage[key] = self.usage.get(key, 0) + value
 
-    def _check_ceiling(self, input_tokens: int) -> None:
+    def _check_ceiling(self, system: str, user: str) -> None:
         """F1: raise CostStop, before the attempt is sent, when the spend so far
-        plus the worst case of the request would pass max_usd."""
+        plus the worst case of the request (request_worst_case_usd, G1) would
+        pass max_usd."""
         if self._max_usd is None:
             return
         with self._usage_lock:
             usage = dict(self.usage)
         spent = usage_cost(usage, self._price)
-        worst = (input_tokens * float(self._price["cache_write_5m"])
-                 + self._max_tokens * float(self._price["output"])) / TOKENS_PER_PRICE_UNIT
+        worst = request_worst_case_usd(system, user, self._price, self._max_tokens)
         if spent + worst > self._max_usd:
             raise CostStop(spent, self._max_usd)
 
@@ -799,7 +816,7 @@ class AnthropicGenerator(_AnthropicRequests):
                 raise
 
         response = self._send(request, lambda exc: self._parameter_named(exc, kwargs),
-                              before_attempt=lambda: self._check_ceiling(input_tokens))
+                              before_attempt=lambda: self._check_ceiling(system, user))
         reported = getattr(response, "usage", None)
         self._count_reply(reported, "input_tokens", "output_tokens", ("output_tokens_details", "thinking_tokens"))
         self._count_cache(reported)

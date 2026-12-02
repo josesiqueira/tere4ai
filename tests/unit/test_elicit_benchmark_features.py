@@ -523,6 +523,9 @@ def test_the_dry_run_for_the_anthropic_model_prints_the_plan_and_builds_no_clien
             "reading it") in printed
     assert "reasoning share central 0.82" in printed and "reasoning share high 0.9" in printed
     assert "ceiling 1.0000 USD" in printed
+    # fix round 2 (G1): the reserve the ceiling holds per request, (32 + 2,000) * 10 + 32,000 * 40
+    assert ("the ceiling holds per request at most 1.3003 USD before it is sent (its input as UTF-8 bytes "
+            "plus 2000 tokens at 10.0 USD per million, 32000 output tokens at 40.0 USD per million)") in printed
 
 
 def test_a_model_without_a_row_is_refused_before_any_client(tmp_path, monkeypatch, capsys):
@@ -577,10 +580,10 @@ def test_the_option_refuses_more_than_one_call_in_flight_before_any_call(tmp_pat
 
 
 def test_the_client_is_given_the_ceiling_and_its_stop_keeps_the_checkpoint(tmp_path, monkeypatch, capsys):
-    # one request is "system" plus 26 characters: ceil(32 / 2.92) = 11 input tokens, worst case
-    # 11 * 10 + 32,000 * 40 = 1,280,110 per million, 1.28011 USD. Call 1 spends 0.188 USD; before
-    # call 2 the script's own reserve gives 0.376 USD, under 1.4, but the client's check gives
-    # 0.188 + 1.28011 = 1.46811 USD, past it, so the request is never sent
+    # one request is "system" plus 26 characters, 32 UTF-8 bytes: worst case (32 + 2,000) * 10 +
+    # 32,000 * 40 = 1,300,320 per million, 1.30032 USD (fix round 2, G1). Call 1 spends 0.188 USD;
+    # before call 2 the script's own reserve gives 0.376 USD, under 1.4, but the client's check
+    # gives 0.188 + 1.30032 = 1.48832 USD, past it, so the request is never sent
     out = tmp_path / "fable_claude-x.json"
     reply = dict(input_tokens=1000, output_tokens=2000)
     mod, sdk, built, _ = _fable_script(monkeypatch, [mock_message('{"flag": true}', cache_write=10_000, **reply),

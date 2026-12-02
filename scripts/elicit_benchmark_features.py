@@ -86,12 +86,15 @@ from tere4ai.elicit_features.provisions import ProvisionUnresolved  # noqa: E402
 from tere4ai.eval import harness  # noqa: E402
 from tere4ai.extract_norms.model_clients import (  # noqa: E402
     CHARS_PER_TOKEN_ANTHROPIC,
+    GENERATOR_MAX_TOKENS,
+    REQUEST_FRAMING_TOKENS,
     TERMINAL_POLICY,
     AnthropicGenerator,
     InferenceBackendRefused,
     InferenceBackendUnavailable,
     OpenAIGenerator,
     ReplyNotUsable,
+    request_worst_case_usd,
     usage_snapshot,
 )
 from tere4ai.graph_store.publication import load_active  # noqa: E402
@@ -167,6 +170,12 @@ def _anthropic_dry_run(system: str, texts: list[str], price: dict, model: str, p
         print(f"  reasoning share {name} {share} (not measured on {model}): {billed} output tokens "
               f"({DRY_RUN_OUTPUT_TOKENS_PER_CALL} visible per call / (1 - {share})) at {price['output']} USD per "
               f"million: about {usd(with_cache)} USD with the cache read, {usd(without)} USD with no call reading it")
+    # fix round 2 (G1): the reserve the client's ceiling holds before each request,
+    # an upper bound, beside the estimate above
+    reserve = max((request_worst_case_usd(system, t, price, GENERATOR_MAX_TOKENS) for t in texts), default=0.0)
+    print(f"  the ceiling holds per request at most {usd(reserve)} USD before it is sent (its input as UTF-8 bytes "
+          f"plus {REQUEST_FRAMING_TOKENS} tokens at {price['cache_write_5m']} USD per million, "
+          f"{GENERATOR_MAX_TOKENS} output tokens at {price['output']} USD per million)")
     print(f"  ceiling {usd(max_usd)} USD")
 
 
