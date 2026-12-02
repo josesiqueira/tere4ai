@@ -2577,6 +2577,25 @@ LLMs in software engineering; definitions, antecedents and metrics of trust; the
 state that trustworthiness has to be evaluated with defined metrics). Jose, 2026-12-01:
 "And yes for Kathi". Note written 2026-12-01 (../thesis/refs/notes/ADD-176.md).
 
+**[ADD-177]** PEER. "Robust Statistical Methods for Empirical Software Engineering",
+Kitchenham, Madeyski, Budgen, Keung, Brereton, Charters, Gibbs, Pohthong, Empirical
+Software Engineering, vol. 22, issue 2, pp. 579 to 630, 2017, DOI
+10.1007/s10664-016-9437-5, published online 16 June 2016 (title, authors, journal,
+volume, pages, year and DOI from the first page of the held PDF; the issue from the
+Crossref record of the DOI, looked up on 2026-12-02; 219 citations on Crossref,
+2026-12-02). Held as ../thesis/refs/ADD-177_RobustStatisticalMethodsESE.pdf, the
+published Springer version, open access, CC BY 4.0, 52 pages, from Jose's Zotero library,
+read in part (abstract, Introduction, Sections 2, 3.3, 3.4 and 5, the Conclusions, the
+design of the worked example). SUPPORTING. Grounds: no paper yet; held for the analysis of
+the planned study with legal experts, where an LLM judge's ratings are compared with the
+experts' ratings (ordinal scores, small samples): for ordinal data the authors recommend
+Cliff's delta or Brunner et al.'s rank-based method, with Cliff's delta or the probability
+of superiority as effect sizes (Section 6, p. 615), both adaptable to repeated measures
+(Section 3.3, p. 599), and give magnitude labels for Cliff's delta (Table 5, p. 600). The
+test and effect size the study reports remain Jose's decision. Jose, 2026-12-02: "yes it
+was this robust statistical mtehods for empirical software engineering you can download it
+register it". Note written 2026-12-02 (../thesis/refs/notes/ADD-177.md).
+
 ## Dropped in the 2026-07 consolidation (do not cite, do not re-add)
 
 These were removed from the register. They are recorded here in plain text (not
