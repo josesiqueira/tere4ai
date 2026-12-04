@@ -415,10 +415,19 @@ def walk(graph: dict[str, Any], features: dict[str, Any], dump: dict[str, Any] |
     """Follow the graph from the overview for one features object.
 
     Returns {"level", "review", "unacceptable_risk",
-    "article_6_3_exception_candidate", "path"}: level is the outcome's level
-    (None for a refused input); the other three are read from the outcome
-    and the marks set on the way, by the rules of the source's "answers".
-    dump is not read: the signature matches classify_ai_system's.
+    "article_6_3_exception_candidate", "path", "exits"}: level is the
+    outcome's level (None for a refused input); the other three are read
+    from the outcome and the marks set on the way, by the rules of the
+    source's "answers"; path is the node ids in order and exits the
+    [decision id, exit taken] pairs in order. dump is not read: the
+    signature matches classify_ai_system's.
+
+    A step with set_fact changes the facts the later diamonds read, one row
+    of the corrected facts after the other, while apply_entailments reads
+    the input flags for every row. The two are the same while no wider fact
+    of FACT_ENTAILMENTS is the narrower fact of another row, as in the
+    table's four rows today; a chained row would make them differ, and the
+    agreement test would show it.
     """
     del dump
     nodes = graph["nodes"]
@@ -427,6 +436,7 @@ def walk(graph: dict[str, Any], features: dict[str, Any], dump: dict[str, Any] |
     facts: dict[str, Any] = dict(given) if isinstance(given, dict) else {}
     marks: set[str] = set()
     path: list[str] = []
+    exits: list[list[str]] = []
     stack: list[Any] = []
     current: Any = starts[OVERVIEW]
     for _ in range(MAX_STEPS):
@@ -439,7 +449,9 @@ def walk(graph: dict[str, Any], features: dict[str, Any], dump: dict[str, Any] |
         path.append(current)
         kind = node["kind"]
         if kind == "decision":
-            ex = node["exits"][_answer(node["test"], features, facts, marks)]
+            key = _answer(node["test"], features, facts, marks)
+            exits.append([current, key])
+            ex = node["exits"][key]
             if ex is None:
                 raise DiagramError(f"decision {current}: the walk took a null exit")
             marks.update(ex["marks"])
@@ -453,7 +465,7 @@ def walk(graph: dict[str, Any], features: dict[str, Any], dump: dict[str, Any] |
             stack.append(node["to"])
             current = starts[node["page"]]
         else:
-            return _result(graph["answers"], node, marks, path)
+            return {**_result(graph["answers"], node, marks, path), "exits": exits}
     raise DiagramError(f"the walk did not reach an outcome in {MAX_STEPS} steps")
 
 
@@ -490,7 +502,7 @@ def main(argv: list[str] | None = None) -> int:
     result = walk(graph, features, None)
     for node_id in result["path"]:
         print(node_id)
-    print(json.dumps({k: v for k, v in result.items() if k != "path"}, sort_keys=True))
+    print(json.dumps({k: v for k, v in result.items() if k not in ("path", "exits")}, sort_keys=True))
     return 0
 
 

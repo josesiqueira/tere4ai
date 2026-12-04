@@ -25,6 +25,7 @@ import pytest
 
 from tere4ai.mcp_server import classify as code
 from tere4ai.mcp_server.classify import classify_ai_system
+from tere4ai.mcp_server.removed_facts import REMOVED_FACT_REPLACEMENTS
 from tere4ai.mcp_server.review_causes import ARTICLE_6_1_FACTS, REVIEW_CAUSES
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -315,15 +316,15 @@ def agreement_set() -> list[tuple[str, dict[str, Any]]]:
         *((f"picked {where}", f) for where, f in picked),
     ]
     flipped = [item for name, base in bases for item in _flips(name, base)]
-    return [*held, *bases, *flipped, *_random_inputs(), *_branch_bases()]
+    return [*held, *bases, *flipped, *_random_inputs(), *_branch_bases(), *_area_inputs()]
 
 
 def _branch_bases() -> list[tuple[str, dict[str, Any]]]:
     """(d): five mock bases for branches sets (a) to (c) do not reach, and their flips.
 
     Sets (a) to (c) reach no input with the Article 6(1) route proven and no
-    listed use true (a random input has none of the 25 listed uses true for
-    a share of about (2/3) to the 25th), none with the section unknown, a
+    listed use true (with each listed use true in a third of the random
+    inputs, almost no random input has all 25 false), none with the section unknown, a
     listed use true and an Article 6(3) condition true as the only cause of
     review, and no limited_risk answer whose only cause is an unknown
     Article 6(1) fact or an unknown listed use. Each base is flipped like the
@@ -355,6 +356,47 @@ def _branch_bases() -> list[tuple[str, dict[str, Any]]]:
             "third_party_conformity_assessment_required": True}}),
     ]
     return [*bases, *(item for name, b in bases for item in _flips(name, b))]
+
+
+def _area_inputs() -> list[tuple[str, dict[str, Any]]]:
+    """(e): for each listed use of each point of ANNEX_III_RULES, domain set to
+    that point's area, every fact false, that use removed (25 inputs).
+
+    The area chain of annex_iii_reading asks the listed uses of the domain's
+    point in order; a later use is unknown on the walk only when the earlier
+    ones of its point are false, which no input of (a) to (d) has for 13 of
+    them.
+    """
+    out = []
+    for rule in code.ANNEX_III_RULES:
+        for fact, _unit in rule["uses"]:
+            flags = dict.fromkeys(FACTS, False)
+            flags.pop(fact)
+            out.append((f"area input, domain {rule['domain']}, {fact} removed",
+                        {"description": DESCRIPTION, "domain": rule["domain"], "flags": flags}))
+    return out
+
+
+def impossible_exits(graph: dict[str, Any]) -> dict[tuple[str, str], str]:
+    """The exits no input can take, each with the reason it is impossible by construction.
+
+    They are drawn because the validator asks for all three exits of a test
+    on a fact or on domain.
+    """
+    impossible: dict[tuple[str, str], str] = {}
+    for row in graph["tables"]["annex_iii_uses"]:
+        if row["kind"] == "use":
+            # The area chain is walked only when ar_confirmed answered no, so
+            # no listed use is true there.
+            impossible[(f"ar_area_use_{row['fact']}", "yes")] = "the area chain is walked only with no listed use true"
+    for row in graph["tables"]["annex_iii_points"][1:]:
+        # An absent or null domain leaves at the first area question, so the
+        # later ones never see it unknown.
+        impossible[(f"ar_area_{row['number']}", "unknown")] = "an unknown domain leaves at the first area question"
+    # emotion_recognition is also Annex III point 1(c): true, it confirms a
+    # point, and the walk leaves by the Annex III exit before Article 50.
+    impossible[("t50_emotion_recognition", "yes")] = "emotion_recognition true confirms Annex III point 1(c) first"
+    return impossible
 
 
 def _code_answer(features: dict[str, Any], dump: dict[str, Any]) -> dict[str, Any]:
@@ -397,7 +439,9 @@ def test_agrees_with_the_classifier(walked):
 def test_refused_input_agrees(graph, dump):
     refused = [
         {"description": DESCRIPTION, "flags": {"social_scoring": "yes"}},
-        {"description": DESCRIPTION, "flags": {"employment_decisions": True}},
+        # A fact that left the schema, taken from removed_facts.py so this file
+        # names none of them (tests/unit/test_removed_facts_guard.py).
+        {"description": DESCRIPTION, "flags": {next(iter(REMOVED_FACT_REPLACEMENTS)): True}},
         {"description": DESCRIPTION, "domain": "healthcare", "flags": {}},
     ]
     for features in refused:
@@ -407,6 +451,23 @@ def test_refused_input_agrees(graph, dump):
         assert {k: walk[k] for k in ANSWER_KEYS} == answer == {
             "level": None, "review": False, "unacceptable_risk": None, "article_6_3_exception_candidate": False,
         }
+
+
+@needs_dump
+def test_every_exit_is_taken(graph, walked):
+    taken = {tuple(pair) for _w, _f, walk, _a in walked for pair in walk["exits"]}
+    impossible = impossible_exits(graph)
+    every_exit = {
+        (node["id"], key)
+        for node in _decisions(graph)
+        for key, ex in node["exits"].items()
+        if ex is not None
+    }
+    assert set(impossible) <= every_exit, sorted(set(impossible) - every_exit)
+    taken_but_listed = sorted(taken & set(impossible))
+    assert not taken_but_listed, f"exits listed as impossible that an input takes: {taken_but_listed}"
+    missing = sorted(every_exit - taken - set(impossible))
+    assert not missing, f"exits no input of the agreement set takes: {missing}"
 
 
 @needs_dump
