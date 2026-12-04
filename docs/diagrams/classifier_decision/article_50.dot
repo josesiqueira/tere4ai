@@ -1,0 +1,30 @@
+digraph "article_50" {
+  graph [rankdir=TB, nodesep=0.25, ranksep=0.3, fontname="Helvetica", fontsize=14, labelloc=t, label="Article 50: the transparency triggers"];
+  node [fontname="Helvetica", fontsize=10, margin="0.08,0.04"];
+  edge [fontname="Helvetica", fontsize=9];
+  "t50_interacts_with_natural_persons" [id="t50_interacts_with_natural_persons", shape=diamond, style=filled, fillcolor="#fff4d6", group="s0", label="Is\nflags.interacts_with_natural_persons\ntrue?\nArticle 50(1)"];
+  "t50_generates_synthetic_content" [id="t50_generates_synthetic_content", shape=diamond, style=filled, fillcolor="#fff4d6", group="s0", label="Is\nflags.generates_synthetic_content\ntrue?\nArticle 50(2)"];
+  "t50_emotion_recognition" [id="t50_emotion_recognition", shape=diamond, style=filled, fillcolor="#fff4d6", group="s0", label="Is\nflags.emotion_recognition\ntrue?\nArticle 50(3)"];
+  "t50_biometric_categorisation_system" [id="t50_biometric_categorisation_system", shape=diamond, style=filled, fillcolor="#fff4d6", group="s0", label="Is\nflags.biometric_categorisation_system\ntrue?\nArticle 50(3)"];
+  "t50_generates_deep_fake" [id="t50_generates_deep_fake", shape=diamond, style=filled, fillcolor="#fff4d6", group="s0", label="Is\nflags.generates_deep_fake\ntrue?\nArticle 50(4)"];
+  "t50_generates_public_interest_text" [id="t50_generates_public_interest_text", shape=diamond, style=filled, fillcolor="#fff4d6", group="s0", label="Is\nflags.generates_public_interest_text\ntrue?\nArticle 50(4), second\nsubparagraph"];
+  "back_t50_generates_public_interest_text" [id="back_t50_generates_public_interest_text", shape=oval, style=filled, fillcolor="#f2f2f2", fontsize=9, label="back to the caller"];
+  "t50_interacts_with_natural_persons" -> "t50_generates_synthetic_content" [label="yes, marks\narticle_50_triggered", weight=8];
+  "t50_interacts_with_natural_persons" -> "t50_generates_synthetic_content" [label="no", weight=8];
+  "t50_interacts_with_natural_persons" -> "t50_generates_synthetic_content" [label="unknown", weight=8];
+  "t50_generates_synthetic_content" -> "t50_emotion_recognition" [label="yes, marks\narticle_50_triggered", weight=8];
+  "t50_generates_synthetic_content" -> "t50_emotion_recognition" [label="no", weight=8];
+  "t50_generates_synthetic_content" -> "t50_emotion_recognition" [label="unknown", weight=8];
+  "t50_emotion_recognition" -> "t50_biometric_categorisation_system" [label="yes, marks\narticle_50_triggered", weight=8];
+  "t50_emotion_recognition" -> "t50_biometric_categorisation_system" [label="no", weight=8];
+  "t50_emotion_recognition" -> "t50_biometric_categorisation_system" [label="unknown", weight=8];
+  "t50_biometric_categorisation_system" -> "t50_generates_deep_fake" [label="yes, marks\narticle_50_triggered", weight=8];
+  "t50_biometric_categorisation_system" -> "t50_generates_deep_fake" [label="no", weight=8];
+  "t50_biometric_categorisation_system" -> "t50_generates_deep_fake" [label="unknown", weight=8];
+  "t50_generates_deep_fake" -> "t50_generates_public_interest_text" [label="yes, marks\narticle_50_triggered", weight=8];
+  "t50_generates_deep_fake" -> "t50_generates_public_interest_text" [label="no", weight=8];
+  "t50_generates_deep_fake" -> "t50_generates_public_interest_text" [label="unknown", weight=8];
+  "t50_generates_public_interest_text" -> "back_t50_generates_public_interest_text" [label="yes, marks\narticle_50_triggered"];
+  "t50_generates_public_interest_text" -> "back_t50_generates_public_interest_text" [label="no"];
+  "t50_generates_public_interest_text" -> "back_t50_generates_public_interest_text" [label="unknown"];
+}

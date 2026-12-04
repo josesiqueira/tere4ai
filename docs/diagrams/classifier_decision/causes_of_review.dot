@@ -1,0 +1,11 @@
+digraph "causes_of_review" {
+  graph [rankdir=TB, nodesep=0.25, ranksep=0.3, fontname="Helvetica", fontsize=14, labelloc=t, label="The causes of review"];
+  node [fontname="Helvetica", fontsize=10, margin="0.08,0.04"];
+  edge [fontname="Helvetica", fontsize=9];
+  "cr_where" [id="cr_where", shape=box, style=filled, fillcolor="#eef2f7", label="Each cause of review is a mark of\nthe same name, set where it is\ndecided"];
+  "cr_article_5_open" [id="cr_article_5_open", shape=diamond, style=filled, fillcolor="#fff4d6", label="Is an Article 5 path\nunresolved?\nArticle 5(1)"];
+  "back_cr_article_5_open" [id="back_cr_article_5_open", shape=oval, style=filled, fillcolor="#f2f2f2", fontsize=9, label="back to the caller"];
+  "cr_where" -> "cr_article_5_open";
+  "cr_article_5_open" -> "back_cr_article_5_open" [label="yes, marks article_5_unknown"];
+  "cr_article_5_open" -> "back_cr_article_5_open" [label="no"];
+}

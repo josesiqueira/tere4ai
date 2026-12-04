@@ -1,0 +1,30 @@
+digraph "annex_iii" {
+  graph [rankdir=TB, nodesep=0.25, ranksep=0.3, fontname="Helvetica", fontsize=14, labelloc=t, label="Article 6(2) and Annex III: a true listed use, or the area alone"];
+  node [fontname="Helvetica", fontsize=10, margin="0.08,0.04"];
+  edge [fontname="Helvetica", fontsize=9];
+  "ax_confirmed" [id="ax_confirmed", shape=diamond, style=filled, fillcolor="#fff4d6", label="Is a fact of an Annex III\npoint true?\nArticle 6(2), Annex III"];
+  "ax_candidacy" [id="ax_candidacy", shape=box, peripheries=2, style=filled, fillcolor="#e3ecfa", label="Article 6(3): the derogation\ncandidacy and the profiling\noverride"];
+  "ax_candidate" [id="ax_candidate", shape=diamond, style=filled, fillcolor="#fff4d6", label="Is the Article 6(3)\ncandidate true?"];
+  "ax_review" [id="ax_review", shape=box, peripheries=2, style=filled, fillcolor="#e3ecfa", label="The causes of review"];
+  "ax_high_risk" [id="ax_high_risk", shape=box, style="rounded,filled", fillcolor="#e2f2e4", label="high_risk\nHigh risk under Article 6(2) and\nAnnex III\nArticle 6(2), Annex III"];
+  "ax_area" [id="ax_area", shape=diamond, style=filled, fillcolor="#fff4d6", label="Does domain name a point\nthat rests on the area,\nArticle 6(1) not proven?\nArticle 6(2), Annex III"];
+  "back_ax_area" [id="back_ax_area", shape=oval, style=filled, fillcolor="#f2f2f2", fontsize=9, label="back to the caller"];
+  "ax_area_alone" [id="ax_area_alone", shape=box, style=filled, fillcolor="#eef2f7", label="The level rests on the area alone\nmarks area_alone"];
+  "ax_area_candidacy" [id="ax_area_candidacy", shape=box, peripheries=2, style=filled, fillcolor="#e3ecfa", label="Article 6(3): the derogation\ncandidacy and the profiling\noverride"];
+  "ax_area_candidate" [id="ax_area_candidate", shape=diamond, style=filled, fillcolor="#fff4d6", label="Is the Article 6(3)\ncandidate of that point\ntrue?"];
+  "ax_area_review" [id="ax_area_review", shape=box, peripheries=2, style=filled, fillcolor="#e3ecfa", label="The causes of review"];
+  "ax_area_high_risk" [id="ax_area_high_risk", shape=box, style="rounded,filled", fillcolor="#e2f2e4", label="high_risk\nHigh risk on the area alone, for\nhuman review\nArticle 6(2), Annex III"];
+  "ax_confirmed" -> "ax_candidacy" [label="yes"];
+  "ax_confirmed" -> "ax_area" [label="no"];
+  "ax_candidacy" -> "ax_candidate";
+  "ax_candidate" -> "ax_review" [label="yes, marks\narticle_6_3_candidate"];
+  "ax_candidate" -> "ax_review" [label="no"];
+  "ax_review" -> "ax_high_risk";
+  "ax_area" -> "ax_area_alone" [label="yes"];
+  "ax_area" -> "back_ax_area" [label="no"];
+  "ax_area_alone" -> "ax_area_candidacy";
+  "ax_area_candidacy" -> "ax_area_candidate";
+  "ax_area_candidate" -> "ax_area_review" [label="yes, marks\narticle_6_3_candidate"];
+  "ax_area_candidate" -> "ax_area_review" [label="no"];
+  "ax_area_review" -> "ax_area_high_risk";
+}

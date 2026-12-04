@@ -1,0 +1,28 @@
+digraph "last_exits" {
+  graph [rankdir=TB, nodesep=0.25, ranksep=0.3, fontname="Helvetica", fontsize=14, labelloc=t, label="The last exits: limited_risk, undetermined, minimal_risk"];
+  node [fontname="Helvetica", fontsize=10, margin="0.08,0.04"];
+  edge [fontname="Helvetica", fontsize=9];
+  "le_limited" [id="le_limited", shape=diamond, style=filled, fillcolor="#fff4d6", label="Is an Article 50 trigger\ntrue?\nArticle 50"];
+  "le_article_6_1_open" [id="le_article_6_1_open", shape=diamond, style=filled, fillcolor="#fff4d6", label="Is\nflags.annex_i_covered_product\nunknown, the assessment\nnot known false?\nArticle 6(1)"];
+  "le_listed_use_unknown" [id="le_listed_use_unknown", shape=diamond, style=filled, fillcolor="#fff4d6", label="Is an Annex III fact\nunknown?\nAnnex III"];
+  "le_review" [id="le_review", shape=box, peripheries=2, style=filled, fillcolor="#e3ecfa", label="The causes of review"];
+  "le_limited_risk" [id="le_limited_risk", shape=box, style="rounded,filled", fillcolor="#e2f2e4", label="limited_risk\nLimited risk: Article 50\ntransparency\nArticle 50"];
+  "le_article_5_open" [id="le_article_5_open", shape=diamond, style=filled, fillcolor="#fff4d6", label="No rule fired: is an\nArticle 5 path unresolved?"];
+  "le_annex_i_unknown" [id="le_annex_i_unknown", shape=diamond, style=filled, fillcolor="#fff4d6", label="Is\nflags.annex_i_covered_product\nunknown, the assessment\nnot known false?\nArticle 6(1)"];
+  "le_annex_iii_unknown" [id="le_annex_iii_unknown", shape=diamond, style=filled, fillcolor="#fff4d6", label="Is an Annex III fact\nunknown?"];
+  "le_undetermined" [id="le_undetermined", shape=box, style="rounded,filled", fillcolor="#e2f2e4", label="undetermined\nUndetermined: facts the rules need\nare unknown"];
+  "le_minimal_risk" [id="le_minimal_risk", shape=box, style="rounded,filled", fillcolor="#e2f2e4", label="minimal_risk\nMinimal risk"];
+  "le_limited" -> "le_article_6_1_open" [label="yes"];
+  "le_limited" -> "le_article_5_open" [label="no"];
+  "le_article_6_1_open" -> "le_listed_use_unknown" [label="yes, marks article_6_1_open"];
+  "le_article_6_1_open" -> "le_listed_use_unknown" [label="no"];
+  "le_listed_use_unknown" -> "le_review" [label="yes, marks\nlisted_use_unknown"];
+  "le_listed_use_unknown" -> "le_review" [label="no"];
+  "le_review" -> "le_limited_risk";
+  "le_article_5_open" -> "le_undetermined" [label="yes"];
+  "le_article_5_open" -> "le_annex_i_unknown" [label="no"];
+  "le_annex_i_unknown" -> "le_undetermined" [label="yes"];
+  "le_annex_i_unknown" -> "le_annex_iii_unknown" [label="no"];
+  "le_annex_iii_unknown" -> "le_undetermined" [label="yes"];
+  "le_annex_iii_unknown" -> "le_minimal_risk" [label="no"];
+}

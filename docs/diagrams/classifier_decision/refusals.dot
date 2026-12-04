@@ -1,0 +1,14 @@
+digraph "refusals" {
+  graph [rankdir=TB, nodesep=0.25, ranksep=0.3, fontname="Helvetica", fontsize=14, labelloc=t, label="The refusals: the schema, the removed facts, domain"];
+  node [fontname="Helvetica", fontsize=10, margin="0.08,0.04"];
+  edge [fontname="Helvetica", fontsize=9];
+  "rf_schema" [id="rf_schema", shape=diamond, style=filled, fillcolor="#fff4d6", label="Does the input conform to\nthe features schema?"];
+  "back_rf_schema" [id="back_rf_schema", shape=oval, style=filled, fillcolor="#f2f2f2", fontsize=9, label="back to the caller"];
+  "rf_removed_facts" [id="rf_removed_facts", shape=box, style=filled, fillcolor="#eef2f7", label="The refusal names each fact that\nleft the schema and the facts that\nreplace it"];
+  "rf_domain" [id="rf_domain", shape=box, style=filled, fillcolor="#eef2f7", label="A domain outside the schema's list\ngets the schema's refusal"];
+  "rf_refused" [id="rf_refused", shape=box, style="rounded,filled", fillcolor="#e2f2e4", label="refused (rejected_as_unsupported)\nRefused: no rule ran"];
+  "rf_schema" -> "back_rf_schema" [label="yes"];
+  "rf_schema" -> "rf_removed_facts" [label="no"];
+  "rf_removed_facts" -> "rf_domain";
+  "rf_domain" -> "rf_refused";
+}

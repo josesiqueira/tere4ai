@@ -1,4 +1,4 @@
-"""The decision diagram of classify_ai_system: its loader, its validator and its walker (B195).
+"""The decision diagram of elicit_features and classify_ai_system: its loader, validator, walker and renderers (B195).
 
 The source of the diagram is docs/diagrams/classifier_decision.json, written
 by hand: pages of nodes (decision, step, call, outcome) and the tables the
@@ -18,6 +18,14 @@ two answers checks that the diagram says what the code does
 
 prints the walked path, one node id per line, then the four answers.
 
+  .venv/bin/python scripts/make_classifier_decision_diagram.py [--check]
+
+writes docs/diagrams/classifier_decision.md (Mermaid), one .dot per page in
+docs/diagrams/classifier_decision/ and, when Graphviz dot is on PATH, one
+.svg per page; --check writes nothing and exits 1 naming each .md or .dot
+file that differs. The elicitation page ("walked": false) is drawn but not
+walked: its exits name the cases of the tests that run the elicitor.
+
 The format, beyond the node kinds of the brief: a step may set a fact
 (set_fact, for the facts corrected by the Act's definitions); a target
 "return" ends the page and goes back to the call; a call whose page never
@@ -35,7 +43,10 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
+import subprocess
 import sys
+import textwrap
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -53,16 +64,20 @@ RETURN = "return"
 NEXT = "{next}"
 EXIT_KEYS = ("yes", "no", "unknown")
 OUTCOME_LEVELS = (*RISK_CATEGORIES, "refused")
-TEST_KINDS = ("fact", "fact_is", "mark", "domain", "schema_valid")
+# The results of a page that walk() does not follow (the elicitation page):
+# what happens to one proposed fact, or to the whole elicitation.
+ELICITATION_RESULTS = ("kept", "dropped", "not_kept", "unknown", "failed")
+TEST_KINDS = ("fact", "fact_is", "mark", "domain", "schema_valid", "code")
 # The test kinds whose answer cannot be unknown: their unknown exit is null.
-TWO_VALUED_TESTS = ("mark", "schema_valid")
+TWO_VALUED_TESTS = ("mark", "schema_valid", "code")
 NODE_FIELDS: dict[str, tuple[set[str], set[str]]] = {
     # kind: (required fields, optional fields)
-    "decision": ({"kind", "id", "question", "test", "provisions", "exits"}, {"rule"}),
-    "step": ({"kind", "id", "text", "to"}, {"marks", "set_fact"}),
+    "decision": ({"kind", "id", "question", "test", "provisions", "exits"}, {"rule", "label"}),
+    "step": ({"kind", "id", "text", "to"}, {"marks", "set_fact", "label"}),
     "call": ({"kind", "id", "page", "to"}, set()),
-    "outcome": ({"kind", "id", "level", "text", "provisions"}, set()),
+    "outcome": ({"kind", "id", "level", "text", "provisions"}, {"label", "to"}),
 }
+PAGE_FIELDS = ({"id", "title", "start", "nodes"}, {"walked"})
 FOR_EACH_FIELDS = ({"kind", "id", "table", "nodes", "to"}, {"where"})
 ID_RE = re.compile(r"^[a-z0-9_]+$")
 PLACEHOLDER_RE = re.compile(r"\{([a-z_]+)\}")
@@ -128,14 +143,24 @@ def _with_next(node: dict[str, Any], target: str) -> dict[str, Any]:
     return node
 
 
-def _expand(nodes: list[Any], tables: dict[str, Any], page: str) -> tuple[list[dict[str, Any]], dict[str, str]]:
+def _expand(
+    nodes: list[Any], tables: dict[str, Any], page: str, rows_used: dict[str, set[int]] | None = None
+) -> tuple[list[dict[str, Any]], dict[str, str], list[tuple[str, int] | None]]:
+    """The nodes with every for_each expanded, the for_each aliases, and for
+    each node its origin: (the outermost for_each id, the row's index) or
+    None for a node written as it is. rows_used collects, per table, the
+    indexes of the rows some for_each read (the renderer prints them)."""
     out: list[dict[str, Any]] = []
     aliases: dict[str, str] = {}
+    origins: list[tuple[str, int] | None] = []
+    if rows_used is None:
+        rows_used = {}
     for node in nodes:
         if not isinstance(node, dict):
             raise DiagramError(f"page {page}: a node is not an object: {node!r}")
         if node.get("kind") != "for_each":
             out.append(node)
+            origins.append(None)
             continue
         fid = node.get("id")
         required, optional = FOR_EACH_FIELDS
@@ -146,9 +171,11 @@ def _expand(nodes: list[Any], tables: dict[str, Any], page: str) -> tuple[list[d
         if not isinstance(table, list):
             raise DiagramError(f"for_each {fid}: table {node['table']!r} is not in tables")
         where = node.get("where") or {}
-        rows = [row for row in table if all(row.get(k) == v for k, v in where.items())]
+        picked = [i for i, row in enumerate(table) if all(row.get(k) == v for k, v in where.items())]
+        rows = [table[i] for i in picked]
         if not rows:
             raise DiagramError(f"for_each {fid}: no row of {node['table']} matches {where}")
+        rows_used.setdefault(node["table"], set()).update(picked)
         copies: list[list[dict[str, Any]]] = []
         for row in rows:
             template = node["nodes"]
@@ -162,11 +189,12 @@ def _expand(nodes: list[Any], tables: dict[str, Any], page: str) -> tuple[list[d
         entries = [copy[0].get("id") for copy in copies]
         for i, copy in enumerate(copies):
             target = entries[i + 1] if i + 1 < len(copies) else node["to"]
-            sub_nodes, sub_aliases = _expand([_with_next(n, target) for n in copy], tables, page)
+            sub_nodes, sub_aliases, _ = _expand([_with_next(n, target) for n in copy], tables, page, rows_used)
             out.extend(sub_nodes)
+            origins.extend([(fid, i)] * len(sub_nodes))
             aliases.update(sub_aliases)
         aliases[fid] = entries[0]
-    return out, aliases
+    return out, aliases, origins
 
 
 def _resolve(target: Any, aliases: dict[str, str]) -> Any:
@@ -182,7 +210,7 @@ def _resolve(target: Any, aliases: dict[str, str]) -> Any:
 def _targets(node: dict[str, Any]) -> list[Any]:
     if node["kind"] == "decision":
         return [ex["to"] for ex in node["exits"].values() if isinstance(ex, dict)]
-    if node["kind"] in ("step", "call"):
+    if node["kind"] in ("step", "call") or (node["kind"] == "outcome" and "to" in node):
         return [node["to"]]
     return []
 
@@ -205,23 +233,33 @@ def test_kind(test: Any) -> str | None:
         return "domain"
     if keys == {"schema_valid"} and test["schema_valid"] is True:
         return "schema_valid"
+    if keys == {"code"} and isinstance(test["code"], str) and ID_RE.match(test["code"].lstrip("_")):
+        return "code"
     return None
 
 
-def _check_exit(nid: str, key: str, ex: Any, kind: str) -> None:
+def _check_exit(nid: str, key: str, ex: Any, kind: str, walked: bool) -> None:
     if ex is None:
         if key == "unknown" and kind in TWO_VALUED_TESTS:
             return
         raise DiagramError(f"decision {nid}: exit {key} is null, but its test can answer {key}")
     if key == "unknown" and kind in TWO_VALUED_TESTS:
         raise DiagramError(f"decision {nid}: a {kind} test cannot be unknown, so its unknown exit is null")
+    if not walked:
+        # An exit of a page walk() does not follow names the case of the test
+        # that takes it (tests/unit/test_classifier_decision_diagram.py).
+        if not isinstance(ex, dict) or set(ex) != {"to", "case"}:
+            raise DiagramError(f"decision {nid}: exit {key} is not {{\"to\", \"case\"}}")
+        if not (isinstance(ex["case"], str) and ID_RE.match(ex["case"])):
+            raise DiagramError(f"decision {nid}: exit {key} names no case")
+        return
     if not isinstance(ex, dict) or set(ex) != {"to", "marks"}:
         raise DiagramError(f"decision {nid}: exit {key} is not {{\"to\", \"marks\"}}")
     if not isinstance(ex["marks"], list) or not all(isinstance(m, str) for m in ex["marks"]):
         raise DiagramError(f"decision {nid}: exit {key} marks are not a list of names")
 
 
-def _check_node(node: dict[str, Any], page_ids: set[str]) -> None:
+def _check_node(node: dict[str, Any], page_ids: set[str], walked: bool = True) -> None:
     nid = node.get("id")
     kind = node.get("kind")
     if kind not in NODE_FIELDS:
@@ -232,12 +270,16 @@ def _check_node(node: dict[str, Any], page_ids: set[str]) -> None:
     keys = set(node)
     if not required <= keys or not keys <= required | optional:
         raise DiagramError(f"{kind} {nid}: fields {sorted(keys)}, expected {sorted(required)} (+ {sorted(optional)})")
+    if "label" in node and not (isinstance(node["label"], str) and node["label"]):
+        raise DiagramError(f"{kind} {nid}: label is the short text drawn in place of the full one")
     if kind == "decision":
         if not isinstance(node["question"], str) or not node["question"].endswith("?"):
             raise DiagramError(f"decision {nid}: the question is a sentence ending with '?'")
         tkind = test_kind(node["test"])
         if tkind is None:
             raise DiagramError(f"decision {nid}: unknown test {node['test']!r}")
+        if (tkind == "code") == walked:
+            raise DiagramError(f"decision {nid}: a code test is the test of a page walk() does not follow, and only that")
         if tkind in ("fact", "fact_is") and node["test"]["fact"] not in _schema_facts():
             raise DiagramError(f"decision {nid}: {node['test']['fact']} is not a fact of the schema")
         provisions = node["provisions"]
@@ -251,7 +293,7 @@ def _check_node(node: dict[str, Any], page_ids: set[str]) -> None:
         if not isinstance(exits, dict) or set(exits) != set(EXIT_KEYS):
             raise DiagramError(f"decision {nid}: exits are exactly yes, no and unknown")
         for key in EXIT_KEYS:
-            _check_exit(nid, key, exits[key], tkind)
+            _check_exit(nid, key, exits[key], tkind, walked)
     elif kind == "step":
         if not isinstance(node["text"], str) or not node["text"]:
             raise DiagramError(f"step {nid}: text is a sentence")
@@ -266,8 +308,11 @@ def _check_node(node: dict[str, Any], page_ids: set[str]) -> None:
         if node["page"] not in page_ids or node["page"] == OVERVIEW:
             raise DiagramError(f"call {nid}: page {node['page']!r} is not a page other than the overview")
     elif kind == "outcome":
-        if node["level"] not in OUTCOME_LEVELS:
-            raise DiagramError(f"outcome {nid}: level {node['level']!r} is not one of {OUTCOME_LEVELS}")
+        levels = OUTCOME_LEVELS if walked else ELICITATION_RESULTS
+        if node["level"] not in levels:
+            raise DiagramError(f"outcome {nid}: level {node['level']!r} is not one of {levels}")
+        if "to" in node and walked:
+            raise DiagramError(f"outcome {nid}: an outcome of a walked page ends the walk and has no target")
         if not isinstance(node["provisions"], list) or not all(isinstance(p, str) for p in node["provisions"]):
             raise DiagramError(f"outcome {nid}: provisions are a list of Layer 1 node ids")
 
@@ -276,16 +321,40 @@ def _marks_set(node: dict[str, Any]) -> list[str]:
     if node["kind"] == "step":
         return list(node.get("marks", []))
     if node["kind"] == "decision":
-        return [m for ex in node["exits"].values() if isinstance(ex, dict) for m in ex["marks"]]
+        return [m for ex in node["exits"].values() if isinstance(ex, dict) for m in ex.get("marks", [])]
     return []
+
+
+def _sections(nodes: list[dict[str, Any]], origins: list[tuple[str, int] | None]) -> list[list[list[str]]]:
+    """The page's nodes as written: a section per node written as it is and
+    per top-level for_each, each section a list of units (one per row of
+    the for_each; a node written as it is is one unit). The renderer splits a
+    long page between sections, or between units of a long section."""
+    sections: list[list[list[str]]] = []
+    last: tuple[str, int] | None = None
+    for node, origin in zip(nodes, origins, strict=True):
+        if origin is None:
+            sections.append([[node["id"]]])
+        elif last is not None and origin[0] == last[0]:
+            if origin[1] == last[1]:
+                sections[-1][-1].append(node["id"])
+            else:
+                sections[-1].append([node["id"]])
+        else:
+            sections.append([[node["id"]]])
+        last = origin
+    return sections
 
 
 def load(path: Path = SOURCE_PATH) -> dict[str, Any]:
     """Read the source, expand every for_each node, validate, and return the graph.
 
     The graph is the source with each page's nodes expanded, plus "nodes"
-    (node id to node) and "page_of" (node id to page id). Raises DiagramError
-    naming the node that breaks a rule.
+    (node id to node) and "page_of" (node id to page id). Each page also
+    carries "walked" (false for a page walk() does not follow), "sections"
+    (see _sections) and "rows_used" (per table, the indexes of the rows its
+    for_each nodes read). Raises DiagramError naming the node that breaks a
+    rule.
     """
     raw = json.loads(Path(path).read_text(encoding="utf-8"))
     for key in ("version", "date", "legend", "answers", "tables", "pages"):
@@ -302,9 +371,14 @@ def load(path: Path = SOURCE_PATH) -> dict[str, Any]:
     nodes: dict[str, dict[str, Any]] = {}
     page_of: dict[str, str] = {}
     for raw_page in raw_pages:
-        if set(raw_page) != {"id", "title", "start", "nodes"}:
-            raise DiagramError(f"page {raw_page.get('id')}: fields are id, title, start, nodes")
-        expanded, aliases = _expand(raw_page["nodes"], tables, raw_page["id"])
+        required, optional = PAGE_FIELDS
+        if not required <= set(raw_page) <= required | optional:
+            raise DiagramError(f"page {raw_page.get('id')}: fields are id, title, start, nodes (+ walked)")
+        walked = raw_page.get("walked", True)
+        if walked is not True and not (walked is False and raw_page["id"] != OVERVIEW):
+            raise DiagramError(f"page {raw_page['id']}: walked is false or absent, and the overview is walked")
+        rows_used: dict[str, set[int]] = {}
+        expanded, aliases, origins = _expand(raw_page["nodes"], tables, raw_page["id"], rows_used)
         resolved = []
         for node in expanded:
             node = dict(node)
@@ -315,13 +389,20 @@ def load(path: Path = SOURCE_PATH) -> dict[str, Any]:
                 }
             elif "to" in node:
                 node["to"] = _resolve(node["to"], aliases)
-            _check_node(node, set(page_ids))
+            _check_node(node, set(page_ids), walked)
             if node["id"] in nodes:
                 raise DiagramError(f"node {node['id']}: the id is used twice")
             nodes[node["id"]] = node
             page_of[node["id"]] = raw_page["id"]
             resolved.append(node)
-        page = {**raw_page, "start": _resolve(raw_page["start"], aliases), "nodes": resolved}
+        page = {
+            **raw_page,
+            "walked": walked,
+            "start": _resolve(raw_page["start"], aliases),
+            "nodes": resolved,
+            "sections": _sections(resolved, origins),
+            "rows_used": {name: sorted(rows) for name, rows in rows_used.items()},
+        }
         pages.append(page)
     returns: dict[str, bool] = {p["id"]: False for p in pages}
     for page in pages:
@@ -432,6 +513,7 @@ def walk(graph: dict[str, Any], features: dict[str, Any], dump: dict[str, Any] |
     del dump
     nodes = graph["nodes"]
     starts = {p["id"]: p["start"] for p in graph["pages"]}
+    not_walked = {p["id"] for p in graph["pages"] if not p["walked"]}
     given = features.get("flags") if isinstance(features, dict) else None
     facts: dict[str, Any] = dict(given) if isinstance(given, dict) else {}
     marks: set[str] = set()
@@ -461,6 +543,10 @@ def walk(graph: dict[str, Any], features: dict[str, Any], dump: dict[str, Any] |
             if "set_fact" in node:
                 facts[node["set_fact"]["fact"]] = node["set_fact"]["value"]
             current = node["to"]
+        elif kind == "call" and node["page"] in not_walked:
+            # The elicitation page comes before the classifier and is not
+            # walked: its decisions are held to the elicitor by their cases.
+            current = node["to"]
         elif kind == "call":
             stack.append(node["to"])
             current = starts[node["page"]]
@@ -489,20 +575,505 @@ def _result(answers: dict[str, Any], outcome: dict[str, Any], marks: set[str], p
             "article_6_3_exception_candidate": candidate, "path": path}
 
 
+# ---------------------------------------------------------------- rendering
+#
+# The source is drawn twice: one Markdown page with a Mermaid block per page
+# of the source (GitHub draws Mermaid), and one DOT file per page, from which
+# Graphviz makes an SVG. Both are deterministic: no timestamp, no randomness;
+# the date printed is the source's date. The .md and .dot files are compared
+# byte for byte by --check and by the tests; the SVG bytes depend on the
+# Graphviz version, so the SVG is only parsed.
+
+MARKDOWN_PATH = ROOT / "docs" / "diagrams" / "classifier_decision.md"
+PAGES_DIR = ROOT / "docs" / "diagrams" / "classifier_decision"
+# A Mermaid block with more nodes than this is split (a phone shows about 40).
+MAX_BLOCK_NODES = 40
+# The longest text drawn in a node, before the level, provisions and marks
+# the renderer adds; a longer full text needs a label.
+MAX_LABEL_CHARS = 100
+# A file name in a drawn text: a reader who is not a programmer reads what a
+# node does; the file it is written in is shown in the table of full texts.
+FILE_NAME_RE = re.compile(r"\b[\w.-]+\.(?:py|md|json)\b")
+WRAP = {"decision": 26, "edge": 28, "other": 34}
+# Mermaid wraps a label wider than about 200 pixels on its own as well, so its
+# lines are kept under that width and its breaks are the only ones.
+MERMAID_WRAP = 24
+RETURN_TEXT = "back to the caller"
+# The characters Mermaid would read as syntax inside a quoted label, and the
+# entity each one is written as.
+MERMAID_ESCAPES = {"#": "#35;", '"': "#quot;", "<": "#lt;", ">": "#gt;", "`": "#96;", "|": "#124;"}
+MERMAID_BREAK = "<br/>"
+LEVEL_NAMES = {"refused": "refused (rejected_as_unsupported)"}
+NUMBER_WORDS = {"1": "first", "2": "second", "3": "third", "4": "fourth"}
+
+
+def provision_label(node_id: str) -> str:
+    """A Layer 1 node id as the Act cites it: eu-ai-act:article-5:paragraph-1:point-a
+    is Article 5(1)(a), eu-ai-act:annex-iii:point-1:a is Annex III point 1(a),
+    eu-ai-act:article-3:paragraph-1:point-46 is Article 3(46). An id of another
+    form is returned as it is (the tests require every provision drawn to have
+    a form)."""
+    parts = node_id.split(":")
+    if len(parts) < 2 or parts[0] != "eu-ai-act":
+        return node_id
+    head, *rest = parts[1:]
+    kind, _, number = head.partition("-")
+    if kind == "annex" and number:
+        text = f"Annex {number.upper()}"
+        if rest:
+            point = rest[0].removeprefix("point-")
+            if rest[0] == point:
+                return node_id
+            text += f" point {point}" + "".join(f"({r})" for r in rest[1:])
+        return text
+    if kind != "article" or not number:
+        return node_id
+    text = f"Article {number}"
+    for part in rest:
+        name, _, value = part.partition("-")
+        if name == "paragraph" and number == "3" and value == "1":
+            continue  # Article 3 has one paragraph; the Act cites its points as Article 3(46)
+        if name in ("paragraph", "point"):
+            text += f"({value})"
+        elif name == "subparagraph":
+            text += f", {NUMBER_WORDS.get(value, value)} subparagraph"
+        else:
+            return node_id
+    return text
+
+
+def full_text(graph: dict[str, Any], node: dict[str, Any]) -> str:
+    """The node's full text: the question, the text, or the called page's title."""
+    if node["kind"] == "decision":
+        return node["question"]
+    if node["kind"] == "call":
+        return next(p["title"] for p in graph["pages"] if p["id"] == node["page"])
+    return node["text"]
+
+
+def drawn_text(graph: dict[str, Any], node: dict[str, Any]) -> str:
+    """The text drawn in the node: its label, or else its full text."""
+    return node.get("label") or full_text(graph, node)
+
+
+def _node_lines(graph: dict[str, Any], node: dict[str, Any]) -> list[str]:
+    """The lines drawn in a node, before wrapping."""
+    kind = node["kind"]
+    lines = [drawn_text(graph, node)]
+    if kind == "outcome" and node["level"] in OUTCOME_LEVELS:
+        lines.insert(0, LEVEL_NAMES.get(node["level"], node["level"]))
+    if kind in ("decision", "outcome") and node["provisions"]:
+        lines.append(", ".join(provision_label(p) for p in node["provisions"]))
+    if kind == "step" and node.get("marks"):
+        lines.append("marks " + ", ".join(node["marks"]))
+    if kind == "call" and node["to"] is None:
+        lines.append("(does not return)")
+    return lines
+
+
+def _wrap(lines: list[str], width: int) -> list[str]:
+    out: list[str] = []
+    for line in lines:
+        out.extend(textwrap.wrap(line, width, break_long_words=False, break_on_hyphens=False) or [""])
+    return out
+
+
+def _edge_label(key: str, ex: dict[str, Any]) -> str:
+    marks = ex.get("marks", [])
+    return f"{key}, marks {', '.join(marks)}" if marks else key
+
+
+def _edges(node: dict[str, Any]) -> list[tuple[str | None, Any, dict[str, Any] | None]]:
+    """(exit key or None, target, exit) for each edge leaving the node."""
+    if node["kind"] == "decision":
+        return [(key, ex["to"], ex) for key, ex in node["exits"].items() if ex is not None]
+    if node["kind"] == "call" and node["to"] is None:
+        return []
+    if node["kind"] in ("step", "call") or "to" in node:
+        return [(None, node["to"], None)]
+    return []
+
+
+def page_blocks(page: dict[str, Any]) -> list[list[str]]:
+    """The page's node ids in Mermaid blocks of at most MAX_BLOCK_NODES drawn nodes.
+
+    A node counts once, and once more when it goes back to the caller (its
+    oval is drawn beside it). Sections are packed in order while they fit; a
+    section longer than the limit starts its own blocks and is cut between
+    its rows, in as few blocks of about equal size as the limit allows.
+    Every node keeps its own shape in exactly one block."""
+    weight = {
+        node["id"]: 1 + any(target == RETURN for _key, target, _ex in _edges(node)) for node in page["nodes"]
+    }
+
+    def size(ids: list[str]) -> int:
+        return sum(weight[nid] for nid in ids)
+
+    sections = [[list(unit) for unit in sec] for sec in page["sections"]]
+    every = [nid for sec in sections for unit in sec for nid in unit]
+    if size(every) <= MAX_BLOCK_NODES:
+        return [every]
+    blocks: list[list[str]] = [[]]
+    for sec in sections:
+        ids = [nid for unit in sec for nid in unit]
+        if size(blocks[-1]) + size(ids) <= MAX_BLOCK_NODES:
+            blocks[-1].extend(ids)
+            continue
+        if size(ids) <= MAX_BLOCK_NODES:
+            blocks.append(ids)
+            continue
+        parts = -(-size(ids) // MAX_BLOCK_NODES)
+        target = -(-size(ids) // parts)
+        if blocks[-1]:
+            blocks.append([])
+        for unit in sec:
+            if blocks[-1] and (size(blocks[-1]) >= target or size(blocks[-1]) + size(unit) > MAX_BLOCK_NODES):
+                blocks.append([])
+            blocks[-1].extend(unit)
+    return [b for b in blocks if b]
+
+
+def _mermaid_text(lines: list[str]) -> str:
+    escaped = ["".join(MERMAID_ESCAPES.get(c, c) for c in line) for line in lines]
+    return MERMAID_BREAK.join(escaped)
+
+
+def _mermaid_shape(kind: str, text: str) -> str:
+    return {
+        "decision": '{"%s"}',
+        "step": '["%s"]',
+        "call": '[["%s"]]',
+        "outcome": '("%s")',
+        "return": '(["%s"])',
+        "connector": '>"%s"]',
+    }[kind] % text
+
+
+def render_mermaid(graph: dict[str, Any], page: dict[str, Any]) -> list[str]:
+    """One Mermaid flowchart per block of the page (see page_blocks)."""
+    nodes = graph["nodes"]
+    blocks = page_blocks(page)
+    block_of = {nid: i for i, block in enumerate(blocks) for nid in block}
+    entered_from: dict[str, list[str]] = {}
+    for node in page["nodes"]:
+        for _key, target, _ex in _edges(node):
+            entered_from.setdefault(target, []).append(node["id"])
+    out = []
+    for i, block in enumerate(blocks):
+        lines = ["flowchart TD"]
+        edges: list[str] = []
+        extra: list[str] = []
+        seen_extra: set[str] = set()
+        # A node entered from another block gets a connector naming that block.
+        for nid in block:
+            for j in sorted({block_of[src] for src in entered_from.get(nid, ()) if block_of[src] != i}):
+                cid = f"from_{j + 1}_{nid}"
+                extra.append(f"    {cid}{_mermaid_shape('connector', f'from part {j + 1}')}")
+                edges.append(f"    {cid} --> {nid}")
+        for nid in block:
+            node = nodes[nid]
+            text = _mermaid_text(_wrap(_node_lines(graph, node), MERMAID_WRAP))
+            lines.append(f"    {nid}{_mermaid_shape(node['kind'], text)}")
+            for key, target, ex in _edges(node):
+                if target == RETURN:
+                    target_id = f"back_{nid}"
+                    if target_id not in seen_extra:
+                        seen_extra.add(target_id)
+                        extra.append(f"    {target_id}{_mermaid_shape('return', RETURN_TEXT)}")
+                elif block_of[target] != i:
+                    target_id = f"to_{block_of[target] + 1}_{target}"
+                    if target_id not in seen_extra:
+                        seen_extra.add(target_id)
+                        extra.append(f"    {target_id}{_mermaid_shape('connector', f'continues in part {block_of[target] + 1}')}")
+                else:
+                    target_id = target
+                if key is None:
+                    edges.append(f"    {nid} --> {target_id}")
+                else:
+                    label = _mermaid_text(_wrap([_edge_label(key, ex)], MERMAID_WRAP))
+                    edges.append(f'    {nid} -->|"{label}"| {target_id}')
+        out.append("\n".join([*lines, *extra, *edges]) + "\n")
+    return out
+
+
+def _dot_text(lines: list[str]) -> str:
+    return "\\n".join(line.replace("\\", "\\\\").replace('"', '\\"') for line in lines)
+
+
+DOT_SHAPES = {
+    "decision": 'shape=diamond, style=filled, fillcolor="#fff4d6"',
+    "step": 'shape=box, style=filled, fillcolor="#eef2f7"',
+    "call": 'shape=box, peripheries=2, style=filled, fillcolor="#e3ecfa"',
+    "outcome": 'shape=box, style="rounded,filled", fillcolor="#e2f2e4"',
+    "return": 'shape=oval, style=filled, fillcolor="#f2f2f2", fontsize=9',
+}
+
+
+def render_dot(graph: dict[str, Any], page_id: str) -> str:
+    """The page as one DOT graph: diamonds, boxes, rounded boxes for the
+    outcomes, double boxes for the calls, an oval where the page returns;
+    every exit an edge labelled yes, no or unknown with its marks."""
+    page = next(p for p in graph["pages"] if p["id"] == page_id)
+    nodes = graph["nodes"]
+    out = [
+        f'digraph "{page_id}" {{',
+        f'  graph [rankdir=TB, nodesep=0.25, ranksep=0.3, fontname="Helvetica", fontsize=14, labelloc=t, '
+        f'label="{_dot_text([page["title"]])}"];',
+        '  node [fontname="Helvetica", fontsize=10, margin="0.08,0.04"];',
+        '  edge [fontname="Helvetica", fontsize=9];',
+    ]
+    # The first node of each row of a repeated section is kept in one column
+    # (a group, and a heavy edge from one row to the next), so a long chain
+    # runs down the page instead of across it.
+    group: dict[str, str] = {}
+    edges = []
+    for number, section in enumerate(page["sections"]):
+        if len(section) > 1:
+            group.update({unit[0]: f"s{number}" for unit in section})
+            # An invisible edge puts each row under the one before it, so
+            # the rows of a long section stack rather than run side by side.
+            edges.extend(
+                f'  "{unit[-1]}" -> "{after[0]}" [style=invis];'
+                for unit, after in zip(section, section[1:])
+                if len(unit) > 1
+            )
+    for node in page["nodes"]:
+        nid = node["id"]
+        width = WRAP["decision"] if node["kind"] == "decision" else WRAP["other"]
+        text = _dot_text(_wrap(_node_lines(graph, node), width))
+        in_group = f', group="{group[nid]}"' if nid in group else ""
+        out.append(f'  "{nid}" [id="{nid}", {DOT_SHAPES[node["kind"]]}{in_group}, label="{text}"];')
+        returns = False
+        for key, target, ex in _edges(node):
+            target_id = f"back_{nid}" if target == RETURN else target
+            returns = returns or target == RETURN
+            attrs = []
+            if key is not None:
+                attrs.append(f'label="{_dot_text(_wrap([_edge_label(key, ex)], WRAP["edge"]))}"')
+            if nid in group and group.get(target) == group[nid]:
+                attrs.append("weight=8")
+            edges.append(f'  "{nid}" -> "{target_id}"' + (f" [{', '.join(attrs)}]" if attrs else "") + ";")
+        if returns:
+            out.append(f'  "back_{nid}" [id="back_{nid}", {DOT_SHAPES["return"]}, label="{RETURN_TEXT}"];')
+    return "\n".join([*out, *edges, "}"]) + "\n"
+
+
+def _md_cell(value: Any) -> str:
+    if isinstance(value, list):
+        value = ", ".join(_text_of(v) for v in value)
+    else:
+        value = _text_of(value)
+    return value.replace("\\", "\\\\").replace("|", "\\|").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _test_text(test: dict[str, Any]) -> str:
+    kind = test_kind(test)
+    if kind == "fact":
+        return f"flags.{test['fact']}"
+    if kind == "fact_is":
+        return f"flags.{test['fact']} is {_text_of(test['is'])}"
+    if kind == "mark":
+        return f"mark {test['mark']}"
+    if kind == "domain":
+        return f"domain is {test['domain']}"
+    if kind == "code":
+        return f"elicitor.py, {test['code']}"
+    return "system_features.schema.json"
+
+
+def _rows_table(graph: dict[str, Any], name: str, indexes: list[int]) -> list[str]:
+    rows = [graph["tables"][name][i] for i in indexes]
+    columns: list[str] = []
+    for row in rows:
+        columns.extend(c for c in row if c not in columns)
+    lines = [
+        f"Table `{name}`, {len(rows)} rows, read in this order by the repeated nodes of this page:",
+        "",
+        "| " + " | ".join(columns) + " |",
+        "|" + "---|" * len(columns),
+    ]
+    lines.extend("| " + " | ".join(_md_cell(row.get(c)) for c in columns) + " |" for row in rows)
+    return [*lines, ""]
+
+
+def _nodes_table(graph: dict[str, Any], page: dict[str, Any]) -> list[str]:
+    lines = [
+        "Full texts. The drawing shows the short label, and the provisions are Layer 1 node ids.",
+        "",
+        "| Node | Full text | Test | Provisions | Rule |",
+        "|---|---|---|---|---|",
+    ]
+    for node in page["nodes"]:
+        if node["kind"] == "call":
+            continue
+        test = _test_text(node["test"]) if node["kind"] == "decision" else ""
+        lines.append(
+            f"| `{node['id']}` | {_md_cell(full_text(graph, node))} | {_md_cell(test)} | "
+            f"{_md_cell(node.get('provisions', []))} | {_md_cell(node.get('rule', ''))} |"
+        )
+    return [*lines, ""]
+
+
+def _legend(graph: dict[str, Any]) -> list[str]:
+    lines = [
+        "## How to read it",
+        "",
+        "- A diamond is a decision. Each exit is an arrow labelled yes, no or unknown. An unknown exit is drawn",
+        "  only where the answer can be unknown, since an absent fact is unknown and never false.",
+        "- A rectangle is a step. A rounded rectangle is an outcome, which names the level as the code writes it",
+        "  and the provisions. A double rectangle calls another page, which runs and returns.",
+        "- An oval marks where a page returns to its caller. A flag-shaped node joins two parts of a page that",
+        "  was split for size.",
+        "- \"marks\" on an arrow or in a step names a mark set there, which a later diamond or the answer reads.",
+        "  The marks named in `review_marks` are the causes of review. When one is set, the status is",
+        "  requires_human_review.",
+        "- Under each page, a table gives the full text, the test and the provisions of every node. A second",
+        "  table gives the rows that the repeated nodes read, one copy of the node per row.",
+        "",
+        "What each kind of test reads:",
+        "",
+        "| Test | Reads | yes | no | unknown |",
+        "|---|---|---|---|---|",
+    ]
+    for entry in graph["legend"]:
+        lines.append(
+            f"| {entry['kind']} | {_md_cell(entry['reads'])} | {_md_cell(entry['yes'])} | "
+            f"{_md_cell(entry['no'])} | {_md_cell(entry['unknown'])} |"
+        )
+    lines.extend(["", "How the answer is read from the outcome and the marks:", ""])
+    names = {key: graph["answers"][key] for key in ("unacceptable_risk_open_mark", "candidate_true_mark", "candidate_unknown_mark")}
+    for rule in graph["answers"]["rules"]:
+        for key, mark in names.items():
+            rule = rule.replace(key, mark)
+        lines.append(f"- {_md_cell(rule)}")
+    lines.append(f"- review_marks: {', '.join(graph['answers']['review_marks'])}.")
+    return [*lines, ""]
+
+
+def render_markdown(graph: dict[str, Any]) -> str:
+    """The whole diagram as one Markdown page with a Mermaid block per page."""
+    from tere4ai.mcp_server.tools import NON_LEGAL_ADVICE_NOTICE
+
+    lines = [
+        "<!-- generated by scripts/make_classifier_decision_diagram.py from classifier_decision.json; do not edit -->",
+        "# How a description becomes a risk level: the decision diagram",
+        "",
+        "This diagram shows how a description of an AI system becomes facts through elicit_features. It also "
+        "shows how the deterministic classifier classify_ai_system reads those facts into a risk level of the "
+        "EU AI Act. The diagram is generated from `docs/diagrams/classifier_decision.json` by "
+        "`scripts/make_classifier_decision_diagram.py`, and the tests in "
+        "`tests/unit/test_classifier_decision_diagram.py` check it against the code. On a fixed set of inputs, "
+        "a walk through the classifier pages gives the level, the review, unacceptable_risk and "
+        "article_6_3_exception_candidate that classify_ai_system gives. Each exit of the elicitation page is "
+        "taken by a test that runs the elicitor with a mock model client. "
+        f"Diagram of {graph['date']}.",
+        "",
+        f"> {NON_LEGAL_ADVICE_NOTICE}",
+        "",
+        "Each page is also drawn as SVG in `docs/diagrams/classifier_decision/` (made with Graphviz from the "
+        ".dot file beside it).",
+        "",
+        *_legend(graph),
+        "## Pages",
+        "",
+    ]
+    for i, page in enumerate(graph["pages"], start=1):
+        lines.append(f"{i}. [{page['title']}](#{_anchor(i, page)})")
+    lines.append("")
+    for i, page in enumerate(graph["pages"], start=1):
+        lines.append(f"## {i}. {page['title']}")
+        lines.append("")
+        note = "" if page["walked"] else (
+            " The agreement test does not walk this page. Each exit names the test case that takes it."
+        )
+        lines.append(
+            f"Page `{page['id']}`, {len(page['nodes'])} nodes. "
+            f"[SVG](classifier_decision/{page['id']}.svg).{note}"
+        )
+        lines.append("")
+        blocks = render_mermaid(graph, page)
+        for j, block in enumerate(blocks, start=1):
+            if len(blocks) > 1:
+                lines.extend([f"Part {j} of {len(blocks)}:", ""])
+            lines.extend(["```mermaid", block.rstrip("\n"), "```", ""])
+        lines.extend(_nodes_table(graph, page))
+        for name, indexes in page["rows_used"].items():
+            lines.extend(_rows_table(graph, name, indexes))
+    return "\n".join(lines).rstrip("\n") + "\n"
+
+
+def _anchor(number: int, page: dict[str, Any]) -> str:
+    """GitHub's anchor of the page's heading."""
+    text = f"{number}. {page['title']}".lower()
+    text = re.sub(r"[^\w\- ]", "", text)
+    return text.replace(" ", "-")
+
+
+def outputs(graph: dict[str, Any]) -> dict[Path, str]:
+    """Every file the generator compares byte for byte: the .md and one .dot per page."""
+    files = {MARKDOWN_PATH: render_markdown(graph)}
+    for page in graph["pages"]:
+        files[PAGES_DIR / f"{page['id']}.dot"] = render_dot(graph, page["id"])
+    return files
+
+
+def _relative(path: Path) -> str:
+    return path.relative_to(ROOT).as_posix()
+
+
+def check(graph: dict[str, Any]) -> list[str]:
+    """The files that differ from what the generator would write (missing
+    ones included), and .dot files no page writes."""
+    expected = outputs(graph)
+    stale = [
+        _relative(path) for path, text in expected.items()
+        if not path.is_file() or path.read_text(encoding="utf-8") != text
+    ]
+    extra = sorted(_relative(p) for p in PAGES_DIR.glob("*.dot") if p not in expected) if PAGES_DIR.is_dir() else []
+    return [*stale, *extra]
+
+
+def write(graph: dict[str, Any]) -> list[Path]:
+    """Write the .md and the .dot files, and the SVG files when dot is on PATH."""
+    PAGES_DIR.mkdir(parents=True, exist_ok=True)
+    written = []
+    for path, text in outputs(graph).items():
+        path.write_text(text, encoding="utf-8")
+        written.append(path)
+    dot = shutil.which("dot")
+    if dot is not None:
+        for page in graph["pages"]:
+            source = PAGES_DIR / f"{page['id']}.dot"
+            target = PAGES_DIR / f"{page['id']}.svg"
+            subprocess.run([dot, "-Tsvg", str(source), "-o", str(target)], check=True)
+            written.append(target)
+    return written
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="The decision diagram of classify_ai_system (B195)")
+    parser = argparse.ArgumentParser(description="The decision diagram of elicit_features and classify_ai_system (B195)")
     parser.add_argument("--walk", type=Path, metavar="FEATURES.json", help="walk the graph for one features object")
+    parser.add_argument("--check", action="store_true", help="write nothing; exit 1 naming each .md or .dot file that differs")
     parser.add_argument("--source", type=Path, default=SOURCE_PATH, help="the diagram's source file")
     args = parser.parse_args(argv)
     graph = load(args.source)
-    if args.walk is None:
-        print(f"{args.source.name}: valid, {len(graph['pages'])} pages, {len(graph['nodes'])} nodes")
+    if args.walk is not None:
+        features = json.loads(args.walk.read_text(encoding="utf-8"))
+        result = walk(graph, features, None)
+        for node_id in result["path"]:
+            print(node_id)
+        print(json.dumps({k: v for k, v in result.items() if k not in ("path", "exits")}, sort_keys=True))
         return 0
-    features = json.loads(args.walk.read_text(encoding="utf-8"))
-    result = walk(graph, features, None)
-    for node_id in result["path"]:
-        print(node_id)
-    print(json.dumps({k: v for k, v in result.items() if k not in ("path", "exits")}, sort_keys=True))
+    print(f"{args.source.name}: valid, {len(graph['pages'])} pages, {len(graph['nodes'])} nodes")
+    if args.check:
+        differ = check(graph)
+        for name in differ:
+            print(f"differs from the generator: {name}")
+        return 1 if differ else 0
+    for path in write(graph):
+        print(f"wrote {_relative(path)}")
+    if shutil.which("dot") is None:
+        print("dot is not on PATH: no SVG written")
     return 0
 
 

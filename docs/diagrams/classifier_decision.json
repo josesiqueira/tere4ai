@@ -1,7 +1,7 @@
 {
   "version": 1,
   "date": "2026-12-05",
-  "description": "The decision diagram of classify_ai_system (src/tere4ai/mcp_server/classify.py), card B195. Read and checked by scripts/make_classifier_decision_diagram.py; tests/unit/test_classifier_decision_diagram.py holds it to the code.",
+  "description": "The decision diagram of elicit_features (src/tere4ai/elicit_features/elicitor.py) and classify_ai_system (src/tere4ai/mcp_server/classify.py), card B195. Read, checked and drawn by scripts/make_classifier_decision_diagram.py; tests/unit/test_classifier_decision_diagram.py holds it to the code.",
   "legend": [
     {
       "kind": "fact",
@@ -11,7 +11,7 @@
       "reads": "one fact of flags, as corrected by the Act's definitions",
       "yes": "the fact is true",
       "no": "the fact is false",
-      "unknown": "the fact is absent; absence is never read as false"
+      "unknown": "the fact is absent, and absence is never read as false"
     },
     {
       "kind": "fact_is",
@@ -52,6 +52,16 @@
       "reads": "the whole input against system_features.schema.json (the schema's own validator)",
       "yes": "the input conforms",
       "no": "the input does not conform",
+      "unknown": "never: the unknown exit is null"
+    },
+    {
+      "kind": "code",
+      "test": {
+        "code": "<function of elicitor.py>"
+      },
+      "reads": "one check of the elicitor on one proposed fact or on the reply (elicitor.py, the function named). The elicitation page is not walked, and each exit names the case of the test that runs elicit with a mock model client and takes that exit",
+      "yes": "the check passes",
+      "no": "the check fails",
       "unknown": "never: the unknown exit is null"
     }
   ],
@@ -508,9 +518,15 @@
   "pages": [
     {
       "id": "overview",
-      "title": "How classify_ai_system reads the facts into a level",
-      "start": "ov_refusals",
+      "title": "From a description to a risk level: elicit_features, then classify_ai_system",
+      "start": "ov_elicitation",
       "nodes": [
+        {
+          "kind": "call",
+          "id": "ov_elicitation",
+          "page": "elicitation",
+          "to": "ov_refusals"
+        },
         {
           "kind": "call",
           "id": "ov_refusals",
@@ -521,6 +537,7 @@
           "kind": "step",
           "id": "ov_fria",
           "text": "The Article 27(1) block (fria.py, assess_fria_applicability) is a separate rule: it reads the answer after the ladder and never changes the level, the status, unacceptable_risk or article_6_3_exception_candidate, so it is not drawn here.",
+          "label": "The Article 27(1) block (FRIA) is a separate rule: it never changes the level, so it is not drawn",
           "to": "ov_entailments"
         },
         {
@@ -574,6 +591,349 @@
       ]
     },
     {
+      "id": "elicitation",
+      "title": "Before the classifier: elicit_features proposes the facts, a person confirms them",
+      "walked": false,
+      "start": "el_description",
+      "nodes": [
+        {
+          "kind": "step",
+          "id": "el_description",
+          "text": "A description of the system, at least 30 characters, written by the coding agent from the project it works in, is sent to elicit_features; TERE4AI never reads the repository (server.py, elicit_features).",
+          "label": "A description of the system, at least 30 characters, written by the coding agent",
+          "to": "el_prompt"
+        },
+        {
+          "kind": "decision",
+          "id": "el_prompt",
+          "question": "Does every provision the prompt quotes resolve in the served build?",
+          "test": {
+            "code": "render_prompt"
+          },
+          "provisions": [],
+          "exits": {
+            "yes": {
+              "to": "el_model",
+              "case": "a_quoted_flag_is_kept"
+            },
+            "no": {
+              "to": "el_stopped",
+              "case": "an_unresolved_provision_stops_the_call"
+            },
+            "unknown": null
+          }
+        },
+        {
+          "kind": "outcome",
+          "id": "el_stopped",
+          "level": "failed",
+          "text": "Stopped before any model call: features is null and a note names the provision that does not resolve.",
+          "label": "Stopped before any model call: features is null",
+          "provisions": []
+        },
+        {
+          "kind": "step",
+          "id": "el_model",
+          "text": "The model reads the elicitation prompt of record (elicit_features v12), with the provisions it quotes from the served build, and the description, and replies with the facts it proposes (features) and, for each fact, the words of the description it rests on (quotes).",
+          "label": "The model reads the prompt of record (v12) and the description, and proposes each fact with a quote",
+          "to": "el_reply"
+        },
+        {
+          "kind": "decision",
+          "id": "el_reply",
+          "question": "Is the reply a JSON object holding a features object and a quotes object?",
+          "label": "Is the reply an object with features and quotes?",
+          "test": {
+            "code": "_parse_quoted"
+          },
+          "provisions": [],
+          "exits": {
+            "yes": {
+              "to": "el_each",
+              "case": "a_quoted_flag_is_kept"
+            },
+            "no": {
+              "to": "el_retry",
+              "case": "a_reply_that_is_not_json_is_asked_again"
+            },
+            "unknown": null
+          }
+        },
+        {
+          "kind": "decision",
+          "id": "el_retry",
+          "question": "Was the reply that failed the first attempt, so that the model is asked once more?",
+          "label": "Was it the first attempt?",
+          "test": {
+            "code": "elicit"
+          },
+          "provisions": [],
+          "exits": {
+            "yes": {
+              "to": "el_model",
+              "case": "a_reply_that_is_not_json_is_asked_again"
+            },
+            "no": {
+              "to": "el_failed",
+              "case": "two_replies_that_are_not_json_fail"
+            },
+            "unknown": null
+          }
+        },
+        {
+          "kind": "outcome",
+          "id": "el_failed",
+          "level": "failed",
+          "text": "Elicitation failed: features is null, the notes say why, and the caller keeps the path of abstention.",
+          "label": "Elicitation failed: features is null",
+          "provisions": []
+        },
+        {
+          "kind": "step",
+          "id": "el_each",
+          "text": "Each proposed fact (a field of features, a flag, a key of deployer) takes the checks below, in this order.",
+          "label": "Each proposed fact takes the checks below",
+          "to": "el_unknown"
+        },
+        {
+          "kind": "decision",
+          "id": "el_unknown",
+          "question": "Is the proposed value null or an empty list (for domain, null only; a flag set to null is left to the check of true or false)?",
+          "label": "Is the value null or an empty list?",
+          "test": {
+            "code": "_without_unknowns"
+          },
+          "provisions": [],
+          "exits": {
+            "yes": {
+              "to": "el_unknown_fact",
+              "case": "a_null_field_is_unknown"
+            },
+            "no": {
+              "to": "el_is_domain",
+              "case": "a_quoted_flag_is_kept"
+            },
+            "unknown": null
+          }
+        },
+        {
+          "kind": "decision",
+          "id": "el_is_domain",
+          "question": "Is the proposed field domain?",
+          "test": {
+            "code": "_drop_domain"
+          },
+          "provisions": [],
+          "exits": {
+            "yes": {
+              "to": "el_domain_value",
+              "case": "a_quoted_domain_is_kept"
+            },
+            "no": {
+              "to": "el_in_schema",
+              "case": "a_quoted_flag_is_kept"
+            },
+            "unknown": null
+          }
+        },
+        {
+          "kind": "decision",
+          "id": "el_domain_value",
+          "question": "Is the proposed domain a value of the schema that names an Annex III area (none_of_these_areas is never taken from a proposal, since only a person states it)?",
+          "label": "Is the domain a value of the schema that names an Annex III area?",
+          "test": {
+            "code": "_drop_domain"
+          },
+          "provisions": [],
+          "exits": {
+            "yes": {
+              "to": "el_schema",
+              "case": "a_quoted_domain_is_kept"
+            },
+            "no": {
+              "to": "el_dropped",
+              "case": "none_of_these_areas_is_never_taken"
+            },
+            "unknown": null
+          }
+        },
+        {
+          "kind": "decision",
+          "id": "el_in_schema",
+          "question": "Is the proposed field or flag a fact of the schema?",
+          "test": {
+            "code": "_outside_schema"
+          },
+          "provisions": [],
+          "exits": {
+            "yes": {
+              "to": "el_boolean",
+              "case": "a_quoted_flag_is_kept"
+            },
+            "no": {
+              "to": "el_not_kept",
+              "case": "a_fact_outside_the_schema_is_not_kept"
+            },
+            "unknown": null
+          }
+        },
+        {
+          "kind": "decision",
+          "id": "el_boolean",
+          "question": "Is the proposed fact a field other than a flag, or a flag whose value is true or false?",
+          "label": "Is it a field other than a flag, or a flag that is true or false?",
+          "test": {
+            "code": "_clean"
+          },
+          "provisions": [],
+          "exits": {
+            "yes": {
+              "to": "el_schema",
+              "case": "a_quoted_flag_is_kept"
+            },
+            "no": {
+              "to": "el_unknown_fact",
+              "case": "a_flag_that_is_not_true_or_false_is_unknown"
+            },
+            "unknown": null
+          }
+        },
+        {
+          "kind": "decision",
+          "id": "el_schema",
+          "question": "Do the proposed facts left after these checks conform to system_features.schema.json?",
+          "label": "Do the facts left conform to the features schema?",
+          "test": {
+            "code": "_schema_errors"
+          },
+          "provisions": [],
+          "exits": {
+            "yes": {
+              "to": "el_quote",
+              "case": "a_quoted_flag_is_kept"
+            },
+            "no": {
+              "to": "el_retry",
+              "case": "a_reply_outside_the_schema_twice_fails"
+            },
+            "unknown": null
+          }
+        },
+        {
+          "kind": "decision",
+          "id": "el_quote",
+          "question": "Does the reply give a quote for this fact, words and not an empty or blank text?",
+          "label": "Does the reply give a quote for this fact?",
+          "test": {
+            "code": "_locate"
+          },
+          "provisions": [],
+          "exits": {
+            "yes": {
+              "to": "el_words",
+              "case": "a_quoted_flag_is_kept"
+            },
+            "no": {
+              "to": "el_dropped",
+              "case": "a_fact_without_a_quote_is_dropped"
+            },
+            "unknown": null
+          }
+        },
+        {
+          "kind": "decision",
+          "id": "el_words",
+          "question": "Does the quote have at least 3 words?",
+          "test": {
+            "code": "_locate"
+          },
+          "provisions": [],
+          "exits": {
+            "yes": {
+              "to": "el_found",
+              "case": "a_quoted_flag_is_kept"
+            },
+            "no": {
+              "to": "el_dropped",
+              "case": "a_two_word_quote_is_dropped"
+            },
+            "unknown": null
+          }
+        },
+        {
+          "kind": "decision",
+          "id": "el_found",
+          "question": "Is the quote in the description as whole words, after each run of whitespace is made one space, with no change of case?",
+          "label": "Is the quote in the description, as whole words?",
+          "test": {
+            "code": "_locate"
+          },
+          "provisions": [],
+          "exits": {
+            "yes": {
+              "to": "el_kept",
+              "case": "a_quoted_flag_is_kept"
+            },
+            "no": {
+              "to": "el_dropped",
+              "case": "a_quote_not_in_the_description_is_dropped"
+            },
+            "unknown": null
+          }
+        },
+        {
+          "kind": "outcome",
+          "id": "el_kept",
+          "level": "kept",
+          "text": "Kept, with its quote and offsets: quotes holds the words and where they start and end in the description.",
+          "label": "Kept, with its quote and offsets",
+          "provisions": [],
+          "to": "el_answer"
+        },
+        {
+          "kind": "outcome",
+          "id": "el_dropped",
+          "level": "dropped",
+          "text": "Dropped and named: dropped holds the fact and the reason (no quote, a quote shorter than 3 words, a quote not in the description, or a domain the elicitor cannot take); the classifier reads the fact as unknown.",
+          "label": "Dropped, and named in dropped with its reason",
+          "provisions": [],
+          "to": "el_answer"
+        },
+        {
+          "kind": "outcome",
+          "id": "el_not_kept",
+          "level": "not_kept",
+          "text": "Not kept, and named in the notes as a field or flag that is not a fact of the schema.",
+          "label": "Not kept, and named in the notes",
+          "provisions": [],
+          "to": "el_answer"
+        },
+        {
+          "kind": "outcome",
+          "id": "el_unknown_fact",
+          "level": "unknown",
+          "text": "Unknown: removed, it needs no quote and has no entry in dropped; the classifier reads it as unknown.",
+          "label": "Unknown: removed, with no entry in dropped",
+          "provisions": [],
+          "to": "el_answer"
+        },
+        {
+          "kind": "step",
+          "id": "el_answer",
+          "text": "After the last proposed fact, elicit_features answers with the kept facts (features, never a risk category), quotes, dropped and notes; the status is requires_human_review, missing_facts names every flag not elicited and every dropped fact, and the server does not call classify_ai_system.",
+          "label": "The answer: the kept facts with their quotes, dropped and notes, for human review",
+          "to": "el_confirm"
+        },
+        {
+          "kind": "step",
+          "id": "el_confirm",
+          "text": "Outside the server, in the client: a person reads the proposed facts with their quotes, confirms or corrects them, and only then is classify_ai_system called with the facts confirmed.",
+          "label": "Outside the server: a person confirms the facts in the client, then classify_ai_system is called",
+          "to": "return"
+        }
+      ]
+    },
+    {
       "id": "refusals",
       "title": "The refusals: the schema, the removed facts, domain",
       "start": "rf_schema",
@@ -582,6 +942,7 @@
           "kind": "decision",
           "id": "rf_schema",
           "question": "Does the input conform to system_features.schema.json: each fact true or false, no fact outside the schema (the facts that left it included), domain one of its values?",
+          "label": "Does the input conform to the features schema?",
           "test": {
             "schema_valid": true
           },
@@ -602,12 +963,14 @@
           "kind": "step",
           "id": "rf_removed_facts",
           "text": "The refusal names each fact that left the schema with the facts that replace it (removed_facts.py, REMOVED_FACT_REPLACEMENTS).",
+          "label": "The refusal names each fact that left the schema and the facts that replace it",
           "to": "rf_domain"
         },
         {
           "kind": "step",
           "id": "rf_domain",
           "text": "A domain outside the schema's list gets the schema's refusal, before any lookup by domain (removed_facts.py, domain_refusal).",
+          "label": "A domain outside the schema's list gets the schema's refusal",
           "to": "rf_refused"
         },
         {
@@ -615,6 +978,7 @@
           "id": "rf_refused",
           "level": "refused",
           "text": "Refused (status rejected_as_unsupported): no rule ran, risk_category is null, unacceptable_risk null, article_6_3_exception_candidate false.",
+          "label": "Refused: no rule ran",
           "provisions": []
         }
       ]
@@ -634,6 +998,7 @@
               "kind": "decision",
               "id": "cf_narrower_for_{wider}",
               "question": "Is flags.{narrower} true ({provision} makes flags.{wider} follow from it)?",
+              "label": "Is flags.{narrower} true?",
               "test": {
                 "fact": "{narrower}"
               },
@@ -659,6 +1024,7 @@
               "kind": "decision",
               "id": "cf_wider_{wider}",
               "question": "Was flags.{wider} answered true?",
+              "label": "Was flags.{wider} answered true?",
               "test": {
                 "fact": "{wider}"
               },
@@ -684,6 +1050,7 @@
               "kind": "step",
               "id": "cf_conflict_{wider}",
               "text": "flags.{wider} was answered false while flags.{narrower} is true: it is read as true, and the pair is a fact conflict (fact_conflicts), a cause of review.",
+              "label": "Read as true (a fact conflict): flags.{wider}",
               "to": "{next}",
               "marks": [
                 "fact_conflict"
@@ -697,6 +1064,7 @@
               "kind": "step",
               "id": "cf_read_true_{wider}",
               "text": "flags.{wider} is unknown while flags.{narrower} is true: it is read as true.",
+              "label": "Unknown, read as true: flags.{wider}",
               "to": "{next}",
               "set_fact": {
                 "fact": "{wider}",
@@ -709,6 +1077,7 @@
           "kind": "decision",
           "id": "cf_area_domain",
           "question": "Is domain none_of_these_areas?",
+          "label": "Is domain none_of_these_areas?",
           "test": {
             "domain": "none_of_these_areas"
           },
@@ -743,6 +1112,7 @@
               "kind": "decision",
               "id": "cf_area_{fact}",
               "question": "Is flags.{fact} true ({unit}) on the facts as corrected, making an area conflict (area_conflicts), a cause of review, while the fact keeps its effect?",
+              "label": "Is flags.{fact} true on the corrected facts?",
               "test": {
                 "fact": "{fact}"
               },
@@ -784,7 +1154,8 @@
             {
               "kind": "decision",
               "id": "ar_{fact}",
-              "question": "Is flags.{fact} true ({unit}, Annex III point {point}, {label})?",
+              "question": "Is flags.{fact} true ({unit}, a listed use in the area {label})?",
+              "label": "Is flags.{fact} true?",
               "test": {
                 "fact": "{fact}"
               },
@@ -816,6 +1187,7 @@
           "kind": "decision",
           "id": "ar_confirmed",
           "question": "Is a fact of an Annex III point true, so the point is confirmed and domain is not read?",
+          "label": "Is a fact of an Annex III point true?",
           "test": {
             "mark": "annex_iii_confirmed"
           },
@@ -844,6 +1216,7 @@
               "kind": "decision",
               "id": "ar_area_{number}",
               "question": "Is domain {domain}, the area of Annex III point {number} ({label})?",
+              "label": "Is domain {domain}?",
               "test": {
                 "domain": "{domain}"
               },
@@ -879,6 +1252,7 @@
                   "kind": "decision",
                   "id": "ar_area_use_{fact}",
                   "question": "Is the listed use flags.{fact} of the area true ({unit}), an unknown one leaving the point resting on the area?",
+                  "label": "Is the listed use flags.{fact} true?",
                   "test": {
                     "fact": "{fact}"
                   },
@@ -910,6 +1284,7 @@
               "kind": "step",
               "id": "ar_area_ruled_out_{number}",
               "text": "Every listed use of Annex III point {number} is false, so the area does not count (ELICITATION_ERRORS.md, scenario 161).",
+              "label": "Every listed use of point {number} is false: the area does not count",
               "to": "return"
             }
           ]
@@ -932,6 +1307,7 @@
                 "kind": "decision",
                 "id": "a5_{flag}",
                 "question": "Does the system do what Article 5(1) names in {provision}: {fragment} (flags.{flag})?",
+                "label": "Is flags.{flag} true?",
                 "test": {
                   "fact": "{flag}"
                 },
@@ -957,6 +1333,7 @@
                 "kind": "decision",
                 "id": "a5_{flag}_exception",
                 "question": "Is flags.{exculpating_fact} {exculpating_value}, so the point's element or exception is met and the practice is not prohibited under it?",
+                "label": "Is flags.{exculpating_fact} {exculpating_value}?",
                 "test": {
                   "fact": "{exculpating_fact}",
                   "is": "{exculpating_value}"
@@ -987,6 +1364,7 @@
                 "kind": "decision",
                 "id": "a5_{flag}_rules_out",
                 "question": "With flags.{flag} unknown, is flags.{exculpating_fact} {exculpating_value}, which rules the point out on its own?",
+                "label": "The point's flag unknown: is flags.{exculpating_fact} {exculpating_value}?",
                 "test": {
                   "fact": "{exculpating_fact}",
                   "is": "{exculpating_value}"
@@ -1019,6 +1397,7 @@
                 "kind": "decision",
                 "id": "a5_{flag}",
                 "question": "Does the system do what Article 5(1) names in {provision}: {fragment} (flags.{flag}), the point staying open when unknown, since its exception fact does not rule it out alone?",
+                "label": "Is flags.{flag} true?",
                 "test": {
                   "fact": "{flag}"
                 },
@@ -1046,6 +1425,7 @@
                 "kind": "decision",
                 "id": "a5_{flag}_exception",
                 "question": "Is flags.{exculpating_fact} {exculpating_value}, so the point's exception is met and the practice is not prohibited under it?",
+                "label": "Is flags.{exculpating_fact} {exculpating_value}?",
                 "test": {
                   "fact": "{exculpating_fact}",
                   "is": "{exculpating_value}"
@@ -1078,6 +1458,7 @@
                 "kind": "decision",
                 "id": "a5_{flag}",
                 "question": "Does the system do what Article 5(1) names in {provision}: {fragment} (flags.{flag}), a point with no exception fact?",
+                "label": "Is flags.{flag} true?",
                 "test": {
                   "fact": "{flag}"
                 },
@@ -1116,6 +1497,7 @@
               "kind": "decision",
               "id": "a5_h_biometric",
               "question": "Point (h): does the system do {fragment}, as far as flags.{biometric_fact} says?",
+              "label": "Is flags.{biometric_fact} true?",
               "test": {
                 "fact": "{biometric_fact}"
               },
@@ -1141,6 +1523,7 @@
               "kind": "decision",
               "id": "a5_h_purpose",
               "question": "Is the use for the purposes of law enforcement (flags.{purpose_fact}, Article 3(46))?",
+              "label": "Is flags.{purpose_fact} true?",
               "test": {
                 "fact": "{purpose_fact}"
               },
@@ -1167,6 +1550,7 @@
               "kind": "decision",
               "id": "a5_h_carve_out",
               "question": "Is flags.{carve_out_fact} {carve_out_value}: strictly necessary for one of the objectives (i) to (iii) and authorised, so the use is not prohibited?",
+              "label": "Is flags.{carve_out_fact} {carve_out_value}?",
               "test": {
                 "fact": "{carve_out_fact}",
                 "is": "{carve_out_value}"
@@ -1197,6 +1581,7 @@
               "kind": "decision",
               "id": "a5_h_purpose_open",
               "question": "With flags.{biometric_fact} unknown, is the use for the purposes of law enforcement (flags.{purpose_fact}), which answered false rules point (h) out?",
+              "label": "flags.{biometric_fact} unknown: is flags.{purpose_fact} true?",
               "test": {
                 "fact": "{purpose_fact}"
               },
@@ -1223,6 +1608,7 @@
               "kind": "decision",
               "id": "a5_h_carve_out_open",
               "question": "With a fact of point (h) unknown, is flags.{carve_out_fact} {carve_out_value}, which rules point (h) out on its own?",
+              "label": "A fact of point (h) unknown: is flags.{carve_out_fact} {carve_out_value}?",
               "test": {
                 "fact": "{carve_out_fact}",
                 "is": "{carve_out_value}"
@@ -1255,6 +1641,7 @@
           "kind": "decision",
           "id": "a5_prohibited",
           "question": "Did a prohibition of Article 5(1) fire: a point proven, its element or exception known and not met?",
+          "label": "Did a prohibition of Article 5(1) fire?",
           "test": {
             "mark": "prohibited"
           },
@@ -1279,6 +1666,7 @@
           "id": "a5_unacceptable",
           "level": "unacceptable_risk",
           "text": "Unacceptable risk: only the Article 5 citation and a message, no Article 50 duty, unacceptable_risk true, article_6_3_exception_candidate false. A fact conflict or an area conflict marks it for human review.",
+          "label": "Unacceptable risk: only the Article 5 citation and a message",
           "provisions": [
             "eu-ai-act:article-5:paragraph-1"
           ]
@@ -1294,6 +1682,7 @@
           "kind": "decision",
           "id": "r61_annex_i",
           "question": "Is the system a safety component of a product, or itself a product, covered by the Union harmonisation legislation of Annex I (flags.annex_i_covered_product)?",
+          "label": "Is flags.annex_i_covered_product true?",
           "test": {
             "fact": "annex_i_covered_product"
           },
@@ -1320,6 +1709,7 @@
           "kind": "decision",
           "id": "r61_third_party",
           "question": "Does the product require a third-party conformity assessment (flags.third_party_conformity_assessment_required)?",
+          "label": "Is flags.third_party_conformity_assessment_required true?",
           "test": {
             "fact": "third_party_conformity_assessment_required"
           },
@@ -1348,6 +1738,7 @@
           "kind": "decision",
           "id": "r61_third_party_open",
           "question": "With flags.annex_i_covered_product unknown, does the product require a third-party conformity assessment (flags.third_party_conformity_assessment_required), which answered false rules the route out?",
+          "label": "Annex I unknown: is flags.third_party_conformity_assessment_required true?",
           "test": {
             "fact": "third_party_conformity_assessment_required"
           },
@@ -1377,6 +1768,7 @@
           "kind": "decision",
           "id": "r61_section",
           "question": "High risk under Article 6(1): is the product's legislation listed in Annex I Section B (flags.annex_i_section_b_legislation)?",
+          "label": "Is flags.annex_i_section_b_legislation true?",
           "test": {
             "fact": "annex_i_section_b_legislation"
           },
@@ -1403,6 +1795,7 @@
           "kind": "decision",
           "id": "r61_b_confirmed",
           "question": "Is a listed use of Annex III also true?",
+          "label": "Section B: is a listed use of Annex III also true?",
           "test": {
             "mark": "annex_iii_confirmed"
           },
@@ -1425,12 +1818,14 @@
           "kind": "step",
           "id": "r61_b_annex_iii_decides",
           "text": "Article 2(2) limits only what the Article 6(1) classification brings, so the Annex III rule decides; the system is high-risk on both routes.",
+          "label": "Article 2(2): the Annex III rule decides; high-risk on both routes",
           "to": "return"
         },
         {
           "kind": "decision",
           "id": "r61_b_area",
           "question": "Section B, no listed use true: does domain name an Annex III point with a listed use still unknown (a point that rests on the area)?",
+          "label": "Section B: does domain name a point that rests on the area?",
           "test": {
             "mark": "area_point"
           },
@@ -1457,6 +1852,7 @@
           "kind": "decision",
           "id": "r61_b_listed_use_unknown",
           "question": "Is an Annex III fact unknown, which could put this Section B product on the Annex III route?",
+          "label": "Is an Annex III fact unknown?",
           "test": {
             "mark": "annex_iii_fact_unknown"
           },
@@ -1481,6 +1877,7 @@
           "kind": "decision",
           "id": "r61_a_confirmed",
           "question": "Section A: is a listed use of Annex III also true?",
+          "label": "Section A: is a listed use of Annex III also true?",
           "test": {
             "mark": "annex_iii_confirmed"
           },
@@ -1501,6 +1898,7 @@
           "kind": "decision",
           "id": "r61_area",
           "question": "Does domain name an Annex III point with a listed use still unknown (a point that rests on the area; the answer still rests on Article 6(1))?",
+          "label": "Does domain name a point that rests on the area?",
           "test": {
             "mark": "area_point"
           },
@@ -1527,6 +1925,7 @@
           "kind": "decision",
           "id": "r61_u_confirmed",
           "question": "Section unknown: is a listed use of Annex III also true?",
+          "label": "Section unknown: is a listed use of Annex III also true?",
           "test": {
             "mark": "annex_iii_confirmed"
           },
@@ -1553,6 +1952,7 @@
           "kind": "decision",
           "id": "r61_u_candidate",
           "question": "Is the Article 6(3) candidate true while the Annex I section is unknown, a cause of review because were the section B the derogation would change what is served?",
+          "label": "Section unknown: is the Article 6(3) candidate true?",
           "test": {
             "mark": "article_6_3_exception_candidate_true"
           },
@@ -1584,6 +1984,7 @@
           "id": "r61_high_risk",
           "level": "high_risk",
           "text": "High risk under Article 6(1) via Annex I (annex_iii_category null).",
+          "label": "High risk under Article 6(1) via Annex I",
           "provisions": [
             "eu-ai-act:article-6:paragraph-1",
             "eu-ai-act:annex-i"
@@ -1600,6 +2001,7 @@
           "kind": "decision",
           "id": "ax_confirmed",
           "question": "Is a fact of an Annex III point true, the first such point becoming annex_iii_category?",
+          "label": "Is a fact of an Annex III point true?",
           "test": {
             "mark": "annex_iii_confirmed"
           },
@@ -1630,6 +2032,7 @@
           "kind": "decision",
           "id": "ax_candidate",
           "question": "Is the Article 6(3) candidate true, a cause of review since Annex III decides what is served?",
+          "label": "Is the Article 6(3) candidate true?",
           "test": {
             "mark": "article_6_3_exception_candidate_true"
           },
@@ -1659,6 +2062,7 @@
           "id": "ax_high_risk",
           "level": "high_risk",
           "text": "High risk under Article 6(2) and Annex III.",
+          "label": "High risk under Article 6(2) and Annex III",
           "provisions": [
             "eu-ai-act:article-6:paragraph-2",
             "eu-ai-act:annex-iii"
@@ -1668,6 +2072,7 @@
           "kind": "decision",
           "id": "ax_area",
           "question": "Does domain name an Annex III point with a listed use still unknown, the Article 6(1) route not proven, so that the level rests on the area alone?",
+          "label": "Does domain name a point that rests on the area, Article 6(1) not proven?",
           "test": {
             "mark": "area_point"
           },
@@ -1692,6 +2097,7 @@
           "kind": "step",
           "id": "ax_area_alone",
           "text": "The level rests on the area alone (annex_iii_area_unconfirmed): a cause of review.",
+          "label": "The level rests on the area alone",
           "to": "ax_area_candidacy",
           "marks": [
             "area_alone"
@@ -1707,6 +2113,7 @@
           "kind": "decision",
           "id": "ax_area_candidate",
           "question": "Is the Article 6(3) candidate of the point that rests on the area true, a cause of review?",
+          "label": "Is the Article 6(3) candidate of that point true?",
           "test": {
             "mark": "article_6_3_exception_candidate_true"
           },
@@ -1736,6 +2143,7 @@
           "id": "ax_area_high_risk",
           "level": "high_risk",
           "text": "High risk on the area alone, for human review (annex_iii_category null).",
+          "label": "High risk on the area alone, for human review",
           "provisions": [
             "eu-ai-act:article-6:paragraph-2",
             "eu-ai-act:annex-iii"
@@ -1752,6 +2160,7 @@
           "kind": "decision",
           "id": "c63_profiling",
           "question": "Does the system perform profiling of natural persons (flags.profiling_of_natural_persons), which the third subparagraph keeps high-risk, so the candidate is false?",
+          "label": "Is flags.profiling_of_natural_persons true?",
           "test": {
             "fact": "profiling_of_natural_persons"
           },
@@ -1784,6 +2193,7 @@
               "kind": "decision",
               "id": "c63_{fact}",
               "question": "Is the condition of Article 6(3) met: {label} (flags.{fact})?",
+              "label": "Is flags.{fact} true?",
               "test": {
                 "fact": "{fact}"
               },
@@ -1814,6 +2224,7 @@
           "kind": "decision",
           "id": "c63_any_unknown",
           "question": "No condition is true: is one of them unknown, so the candidate is unknown (null) and not false?",
+          "label": "No condition is true: is one of them unknown?",
           "test": {
             "mark": "article_6_3_condition_unknown"
           },
@@ -1845,6 +2256,7 @@
           "kind": "decision",
           "id": "u61_unresolved",
           "question": "No Annex III point: is the product covered by Annex I with the third-party conformity assessment unknown?",
+          "label": "No Annex III point: Annex I true and the third-party assessment unknown?",
           "test": {
             "mark": "article_6_1_unresolved"
           },
@@ -1868,6 +2280,7 @@
           "kind": "decision",
           "id": "u61_annex_i_unknown",
           "question": "Is flags.annex_i_covered_product unknown while the third-party conformity assessment is not known false?",
+          "label": "Is flags.annex_i_covered_product unknown, the assessment not known false?",
           "test": {
             "mark": "article_6_1_annex_i_unknown"
           },
@@ -1890,6 +2303,7 @@
           "kind": "decision",
           "id": "u61_safety",
           "question": "Is the system a medical or safety component (flags.medical_or_safety_component), so its unknown Annex I coverage holds the answer?",
+          "label": "Is flags.medical_or_safety_component true?",
           "test": {
             "fact": "medical_or_safety_component"
           },
@@ -1917,6 +2331,7 @@
           "id": "u61_undetermined",
           "level": "undetermined",
           "text": "Undetermined: the Article 6(1) route cannot be settled from the facts (requires_human_review).",
+          "label": "Undetermined: the Article 6(1) route cannot be settled",
           "provisions": [
             "eu-ai-act:article-6:paragraph-1"
           ]
@@ -1938,6 +2353,7 @@
               "kind": "decision",
               "id": "t50_{fact}",
               "question": "Is flags.{fact} true ({provision}: {note})?",
+              "label": "Is flags.{fact} true?",
               "test": {
                 "fact": "{fact}"
               },
@@ -1974,6 +2390,7 @@
           "kind": "decision",
           "id": "le_limited",
           "question": "Is an Article 50 trigger true?",
+          "label": "Is an Article 50 trigger true?",
           "test": {
             "mark": "article_50_triggered"
           },
@@ -1997,6 +2414,7 @@
           "kind": "decision",
           "id": "le_article_6_1_open",
           "question": "Is flags.annex_i_covered_product unknown while the third-party conformity assessment is not known false, an unknown Article 6(1) fact that could make the system high-risk (a cause of review)?",
+          "label": "Is flags.annex_i_covered_product unknown, the assessment not known false?",
           "test": {
             "mark": "article_6_1_annex_i_unknown"
           },
@@ -2021,6 +2439,7 @@
           "kind": "decision",
           "id": "le_listed_use_unknown",
           "question": "Is an Annex III fact unknown, which could put the system on the Annex III route (a cause of review)?",
+          "label": "Is an Annex III fact unknown?",
           "test": {
             "mark": "annex_iii_fact_unknown"
           },
@@ -2052,6 +2471,7 @@
           "id": "le_limited_risk",
           "level": "limited_risk",
           "text": "Limited risk: Article 50 transparency, neither prohibited nor high-risk on the facts given.",
+          "label": "Limited risk: Article 50 transparency",
           "provisions": [
             "eu-ai-act:article-50"
           ]
@@ -2060,6 +2480,7 @@
           "kind": "decision",
           "id": "le_article_5_open",
           "question": "No rule fired: is an Article 5 path unresolved?",
+          "label": "No rule fired: is an Article 5 path unresolved?",
           "test": {
             "mark": "article_5_open"
           },
@@ -2081,6 +2502,7 @@
           "kind": "decision",
           "id": "le_annex_i_unknown",
           "question": "Is flags.annex_i_covered_product unknown while the third-party conformity assessment is not known false?",
+          "label": "Is flags.annex_i_covered_product unknown, the assessment not known false?",
           "test": {
             "mark": "article_6_1_annex_i_unknown"
           },
@@ -2103,6 +2525,7 @@
           "kind": "decision",
           "id": "le_annex_iii_unknown",
           "question": "Is an Annex III fact unknown, where with none every Article 5 path and the Article 6(1) route are ruled out and every Annex III fact is known false?",
+          "label": "Is an Annex III fact unknown?",
           "test": {
             "mark": "annex_iii_fact_unknown"
           },
@@ -2125,6 +2548,7 @@
           "id": "le_undetermined",
           "level": "undetermined",
           "text": "Undetermined: no rule fired but facts the rules need are unknown (requires_human_review).",
+          "label": "Undetermined: facts the rules need are unknown",
           "provisions": []
         },
         {
@@ -2132,25 +2556,28 @@
           "id": "le_minimal_risk",
           "level": "minimal_risk",
           "text": "Minimal risk (status not_applicable). A fact conflict or an area conflict would mark it for human review.",
+          "label": "Minimal risk",
           "provisions": []
         }
       ]
     },
     {
       "id": "causes_of_review",
-      "title": "The causes of review (review_causes.py)",
+      "title": "The causes of review",
       "start": "cr_where",
       "nodes": [
         {
           "kind": "step",
           "id": "cr_where",
           "text": "A cause of review_causes.REVIEW_CAUSES is a mark of the same name, set where it is decided: fact_conflict and area_conflict with the corrected facts, area_alone and article_6_3_candidate at the Annex III exits, article_6_3_candidate and listed_use_unknown at the Article 6(1) exit, article_6_1_open and listed_use_unknown at limited_risk, article_5_unknown here. The status is requires_human_review when a cause is marked, and always on undetermined.",
+          "label": "Each cause of review is a mark of the same name, set where it is decided",
           "to": "cr_article_5_open"
         },
         {
           "kind": "decision",
           "id": "cr_article_5_open",
           "question": "Is an Article 5 path unresolved (unacceptable_risk null), so that an unknown Article 5 fact could change the level to unacceptable_risk?",
+          "label": "Is an Article 5 path unresolved?",
           "test": {
             "mark": "article_5_open"
           },

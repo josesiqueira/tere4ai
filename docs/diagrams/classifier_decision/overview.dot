@@ -1,0 +1,26 @@
+digraph "overview" {
+  graph [rankdir=TB, nodesep=0.25, ranksep=0.3, fontname="Helvetica", fontsize=14, labelloc=t, label="From a description to a risk level: elicit_features, then classify_ai_system"];
+  node [fontname="Helvetica", fontsize=10, margin="0.08,0.04"];
+  edge [fontname="Helvetica", fontsize=9];
+  "ov_elicitation" [id="ov_elicitation", shape=box, peripheries=2, style=filled, fillcolor="#e3ecfa", label="Before the classifier:\nelicit_features proposes the\nfacts, a person confirms them"];
+  "ov_refusals" [id="ov_refusals", shape=box, peripheries=2, style=filled, fillcolor="#e3ecfa", label="The refusals: the schema, the\nremoved facts, domain"];
+  "ov_fria" [id="ov_fria", shape=box, style=filled, fillcolor="#eef2f7", label="The Article 27(1) block (FRIA) is\na separate rule: it never changes\nthe level, so it is not drawn"];
+  "ov_entailments" [id="ov_entailments", shape=box, peripheries=2, style=filled, fillcolor="#e3ecfa", label="The facts corrected by the Act's\ndefinitions, and the area\nconflicts"];
+  "ov_annex_iii_reading" [id="ov_annex_iii_reading", shape=box, peripheries=2, style=filled, fillcolor="#e3ecfa", label="The one reading of Annex III: a\ntrue listed use, the area alone,\nthe area ruled out"];
+  "ov_article_5" [id="ov_article_5", shape=box, peripheries=2, style=filled, fillcolor="#e3ecfa", label="Article 5: the prohibitions, each\npoint with its element or\nexception"];
+  "ov_article_6_1" [id="ov_article_6_1", shape=box, peripheries=2, style=filled, fillcolor="#e3ecfa", label="Article 6(1): the Annex I route,\nits section and what Article 2(2)\nchanges"];
+  "ov_annex_iii" [id="ov_annex_iii", shape=box, peripheries=2, style=filled, fillcolor="#e3ecfa", label="Article 6(2) and Annex III: a true\nlisted use, or the area alone"];
+  "ov_article_6_1_unsettled" [id="ov_article_6_1_unsettled", shape=box, peripheries=2, style=filled, fillcolor="#e3ecfa", label="An Article 6(1) route that cannot\nbe settled"];
+  "ov_article_50" [id="ov_article_50", shape=box, peripheries=2, style=filled, fillcolor="#e3ecfa", label="Article 50: the transparency\ntriggers"];
+  "ov_last_exits" [id="ov_last_exits", shape=box, peripheries=2, style=filled, fillcolor="#e3ecfa", label="The last exits: limited_risk,\nundetermined, minimal_risk\n(does not return)"];
+  "ov_elicitation" -> "ov_refusals";
+  "ov_refusals" -> "ov_fria";
+  "ov_fria" -> "ov_entailments";
+  "ov_entailments" -> "ov_annex_iii_reading";
+  "ov_annex_iii_reading" -> "ov_article_5";
+  "ov_article_5" -> "ov_article_6_1";
+  "ov_article_6_1" -> "ov_annex_iii";
+  "ov_annex_iii" -> "ov_article_6_1_unsettled";
+  "ov_article_6_1_unsettled" -> "ov_article_50";
+  "ov_article_50" -> "ov_last_exits";
+}

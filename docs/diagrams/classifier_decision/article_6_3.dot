@@ -1,0 +1,34 @@
+digraph "article_6_3" {
+  graph [rankdir=TB, nodesep=0.25, ranksep=0.3, fontname="Helvetica", fontsize=14, labelloc=t, label="Article 6(3): the derogation candidacy and the profiling override"];
+  node [fontname="Helvetica", fontsize=10, margin="0.08,0.04"];
+  edge [fontname="Helvetica", fontsize=9];
+  "c63_profiling" [id="c63_profiling", shape=diamond, style=filled, fillcolor="#fff4d6", label="Is\nflags.profiling_of_natural_persons\ntrue?\nArticle 6(3), third\nsubparagraph"];
+  "back_c63_profiling" [id="back_c63_profiling", shape=oval, style=filled, fillcolor="#f2f2f2", fontsize=9, label="back to the caller"];
+  "c63_narrow_procedural_task" [id="c63_narrow_procedural_task", shape=diamond, style=filled, fillcolor="#fff4d6", group="s1", label="Is\nflags.narrow_procedural_task\ntrue?\nArticle 6(3)(a)"];
+  "back_c63_narrow_procedural_task" [id="back_c63_narrow_procedural_task", shape=oval, style=filled, fillcolor="#f2f2f2", fontsize=9, label="back to the caller"];
+  "c63_improves_previous_human_activity" [id="c63_improves_previous_human_activity", shape=diamond, style=filled, fillcolor="#fff4d6", group="s1", label="Is\nflags.improves_previous_human_activity\ntrue?\nArticle 6(3)(b)"];
+  "back_c63_improves_previous_human_activity" [id="back_c63_improves_previous_human_activity", shape=oval, style=filled, fillcolor="#f2f2f2", fontsize=9, label="back to the caller"];
+  "c63_detects_patterns_without_replacing_human_assessment" [id="c63_detects_patterns_without_replacing_human_assessment", shape=diamond, style=filled, fillcolor="#fff4d6", group="s1", label="Is\nflags.detects_patterns_without_replacing_human_assessment\ntrue?\nArticle 6(3)(c)"];
+  "back_c63_detects_patterns_without_replacing_human_assessment" [id="back_c63_detects_patterns_without_replacing_human_assessment", shape=oval, style=filled, fillcolor="#f2f2f2", fontsize=9, label="back to the caller"];
+  "c63_preparatory_task" [id="c63_preparatory_task", shape=diamond, style=filled, fillcolor="#fff4d6", group="s1", label="Is flags.preparatory_task\ntrue?\nArticle 6(3)(d)"];
+  "back_c63_preparatory_task" [id="back_c63_preparatory_task", shape=oval, style=filled, fillcolor="#f2f2f2", fontsize=9, label="back to the caller"];
+  "c63_any_unknown" [id="c63_any_unknown", shape=diamond, style=filled, fillcolor="#fff4d6", label="No condition is true: is\none of them unknown?\nArticle 6(3)"];
+  "back_c63_any_unknown" [id="back_c63_any_unknown", shape=oval, style=filled, fillcolor="#f2f2f2", fontsize=9, label="back to the caller"];
+  "c63_profiling" -> "back_c63_profiling" [label="yes"];
+  "c63_profiling" -> "c63_narrow_procedural_task" [label="no"];
+  "c63_profiling" -> "c63_narrow_procedural_task" [label="unknown"];
+  "c63_narrow_procedural_task" -> "back_c63_narrow_procedural_task" [label="yes, marks\narticle_6_3_exception_candidate_true"];
+  "c63_narrow_procedural_task" -> "c63_improves_previous_human_activity" [label="no", weight=8];
+  "c63_narrow_procedural_task" -> "c63_improves_previous_human_activity" [label="unknown, marks\narticle_6_3_condition_unknown", weight=8];
+  "c63_improves_previous_human_activity" -> "back_c63_improves_previous_human_activity" [label="yes, marks\narticle_6_3_exception_candidate_true"];
+  "c63_improves_previous_human_activity" -> "c63_detects_patterns_without_replacing_human_assessment" [label="no", weight=8];
+  "c63_improves_previous_human_activity" -> "c63_detects_patterns_without_replacing_human_assessment" [label="unknown, marks\narticle_6_3_condition_unknown", weight=8];
+  "c63_detects_patterns_without_replacing_human_assessment" -> "back_c63_detects_patterns_without_replacing_human_assessment" [label="yes, marks\narticle_6_3_exception_candidate_true"];
+  "c63_detects_patterns_without_replacing_human_assessment" -> "c63_preparatory_task" [label="no", weight=8];
+  "c63_detects_patterns_without_replacing_human_assessment" -> "c63_preparatory_task" [label="unknown, marks\narticle_6_3_condition_unknown", weight=8];
+  "c63_preparatory_task" -> "back_c63_preparatory_task" [label="yes, marks\narticle_6_3_exception_candidate_true"];
+  "c63_preparatory_task" -> "c63_any_unknown" [label="no"];
+  "c63_preparatory_task" -> "c63_any_unknown" [label="unknown, marks\narticle_6_3_condition_unknown"];
+  "c63_any_unknown" -> "back_c63_any_unknown" [label="yes, marks\narticle_6_3_exception_candidate_unknown"];
+  "c63_any_unknown" -> "back_c63_any_unknown" [label="no"];
+}

@@ -1,0 +1,18 @@
+digraph "article_6_1_unsettled" {
+  graph [rankdir=TB, nodesep=0.25, ranksep=0.3, fontname="Helvetica", fontsize=14, labelloc=t, label="An Article 6(1) route that cannot be settled"];
+  node [fontname="Helvetica", fontsize=10, margin="0.08,0.04"];
+  edge [fontname="Helvetica", fontsize=9];
+  "u61_unresolved" [id="u61_unresolved", shape=diamond, style=filled, fillcolor="#fff4d6", label="No Annex III point: Annex\nI true and the third-party\nassessment unknown?\nArticle 6(1)"];
+  "u61_annex_i_unknown" [id="u61_annex_i_unknown", shape=diamond, style=filled, fillcolor="#fff4d6", label="Is\nflags.annex_i_covered_product\nunknown, the assessment\nnot known false?\nArticle 6(1)"];
+  "back_u61_annex_i_unknown" [id="back_u61_annex_i_unknown", shape=oval, style=filled, fillcolor="#f2f2f2", fontsize=9, label="back to the caller"];
+  "u61_safety" [id="u61_safety", shape=diamond, style=filled, fillcolor="#fff4d6", label="Is\nflags.medical_or_safety_component\ntrue?\nArticle 6(1)"];
+  "back_u61_safety" [id="back_u61_safety", shape=oval, style=filled, fillcolor="#f2f2f2", fontsize=9, label="back to the caller"];
+  "u61_undetermined" [id="u61_undetermined", shape=box, style="rounded,filled", fillcolor="#e2f2e4", label="undetermined\nUndetermined: the Article 6(1)\nroute cannot be settled\nArticle 6(1)"];
+  "u61_unresolved" -> "u61_undetermined" [label="yes"];
+  "u61_unresolved" -> "u61_annex_i_unknown" [label="no"];
+  "u61_annex_i_unknown" -> "u61_safety" [label="yes"];
+  "u61_annex_i_unknown" -> "back_u61_annex_i_unknown" [label="no"];
+  "u61_safety" -> "u61_undetermined" [label="yes"];
+  "u61_safety" -> "back_u61_safety" [label="no"];
+  "u61_safety" -> "back_u61_safety" [label="unknown"];
+}
