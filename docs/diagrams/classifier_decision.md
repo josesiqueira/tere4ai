@@ -102,7 +102,7 @@ flowchart TD
     el_stopped("Stopped before any model<br/>call: features is null")
     el_model["The model reads the<br/>prompt of record (v12)<br/>and the description, and<br/>proposes each fact with<br/>a quote"]
     el_reply{"Is the reply an object<br/>with features and<br/>quotes?"}
-    el_retry{"Was it the first<br/>attempt?"}
+    el_retry{"Is this the first<br/>attempt?"}
     el_failed("Elicitation failed:<br/>features is null")
     el_each["Each proposed fact takes<br/>the checks below"]
     el_unknown{"Is the value null or an<br/>empty list?"}
@@ -165,7 +165,7 @@ Full texts. The drawing shows the short label, and the provisions are Layer 1 no
 | `el_stopped` | Stopped before any model call: features is null and a note names the provision that does not resolve. |  |  |  |
 | `el_model` | The model reads the elicitation prompt of record (elicit_features v12), with the provisions it quotes from the served build, and the description, and replies with the facts it proposes (features) and, for each fact, the words of the description it rests on (quotes). |  |  |  |
 | `el_reply` | Is the reply a JSON object holding a features object and a quotes object? | elicitor.py, _parse_quoted |  |  |
-| `el_retry` | Was the reply that failed the first attempt, so that the model is asked once more? | elicitor.py, elicit |  |  |
+| `el_retry` | Is this the first attempt, so that the model is asked once more? | elicitor.py, elicit |  |  |
 | `el_failed` | Elicitation failed: features is null, the notes say why, and the caller keeps the path of abstention. |  |  |  |
 | `el_each` | Each proposed fact (a field of features, a flag, a key of deployer) takes the checks below, in this order. |  |  |  |
 | `el_unknown` | Is the proposed value null or an empty list (for domain, null only; a flag set to null is left to the check of true or false)? | elicitor.py, _without_unknowns |  |  |

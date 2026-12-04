@@ -7,7 +7,7 @@ digraph "elicitation" {
   "el_stopped" [id="el_stopped", shape=box, style="rounded,filled", fillcolor="#e2f2e4", label="Stopped before any model call:\nfeatures is null"];
   "el_model" [id="el_model", shape=box, style=filled, fillcolor="#eef2f7", label="The model reads the prompt of\nrecord (v12) and the description,\nand proposes each fact with a\nquote"];
   "el_reply" [id="el_reply", shape=diamond, style=filled, fillcolor="#fff4d6", label="Is the reply an object\nwith features and quotes?"];
-  "el_retry" [id="el_retry", shape=diamond, style=filled, fillcolor="#fff4d6", label="Was it the first attempt?"];
+  "el_retry" [id="el_retry", shape=diamond, style=filled, fillcolor="#fff4d6", label="Is this the first attempt?"];
   "el_failed" [id="el_failed", shape=box, style="rounded,filled", fillcolor="#e2f2e4", label="Elicitation failed: features is\nnull"];
   "el_each" [id="el_each", shape=box, style=filled, fillcolor="#eef2f7", label="Each proposed fact takes the\nchecks below"];
   "el_unknown" [id="el_unknown", shape=diamond, style=filled, fillcolor="#fff4d6", label="Is the value null or an\nempty list?"];

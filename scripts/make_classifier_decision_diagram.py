@@ -238,6 +238,12 @@ def test_kind(test: Any) -> str | None:
     return None
 
 
+def exit_cases(ex: dict[str, Any]) -> list[Any]:
+    """The cases an exit of an unwalked page names: one name, or a list of names."""
+    case = ex.get("case")
+    return list(case) if isinstance(case, list) else [case]
+
+
 def _check_exit(nid: str, key: str, ex: Any, kind: str, walked: bool) -> None:
     if ex is None:
         if key == "unknown" and kind in TWO_VALUED_TESTS:
@@ -250,7 +256,8 @@ def _check_exit(nid: str, key: str, ex: Any, kind: str, walked: bool) -> None:
         # that takes it (tests/unit/test_classifier_decision_diagram.py).
         if not isinstance(ex, dict) or set(ex) != {"to", "case"}:
             raise DiagramError(f"decision {nid}: exit {key} is not {{\"to\", \"case\"}}")
-        if not (isinstance(ex["case"], str) and ID_RE.match(ex["case"])):
+        cases = exit_cases(ex)
+        if not cases or not all(isinstance(c, str) and ID_RE.match(c) for c in cases):
             raise DiagramError(f"decision {nid}: exit {key} names no case")
         return
     if not isinstance(ex, dict) or set(ex) != {"to", "marks"}:

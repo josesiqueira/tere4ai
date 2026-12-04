@@ -662,8 +662,8 @@
         {
           "kind": "decision",
           "id": "el_retry",
-          "question": "Was the reply that failed the first attempt, so that the model is asked once more?",
-          "label": "Was it the first attempt?",
+          "question": "Is this the first attempt, so that the model is asked once more?",
+          "label": "Is this the first attempt?",
           "test": {
             "code": "elicit"
           },
@@ -752,7 +752,10 @@
             },
             "no": {
               "to": "el_dropped",
-              "case": "none_of_these_areas_is_never_taken"
+              "case": [
+                "none_of_these_areas_is_never_taken",
+                "a_domain_outside_the_schema_is_dropped"
+              ]
             },
             "unknown": null
           }

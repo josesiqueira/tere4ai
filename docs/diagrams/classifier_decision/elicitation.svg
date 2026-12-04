@@ -79,7 +79,7 @@
 <g id="el_retry" class="node">
 <title>el_retry</title>
 <polygon fill="#fff4d6" stroke="black" points="720,-495 615.93,-477 720,-459 824.07,-477 720,-495"/>
-<text text-anchor="middle" x="720" y="-474.5" font-family="Helvetica,sans-Serif" font-size="10.00">Was it the first attempt?</text>
+<text text-anchor="middle" x="720" y="-474.5" font-family="Helvetica,sans-Serif" font-size="10.00">Is this the first attempt?</text>
 </g>
 <!-- el_reply&#45;&gt;el_retry -->
 <g id="edge6" class="edge">

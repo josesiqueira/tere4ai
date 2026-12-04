@@ -32,7 +32,7 @@ from tere4ai.elicit_features import elicitor
 from tere4ai.mcp_server import classify as code
 from tere4ai.mcp_server import elicit as elicit_rules
 from tere4ai.mcp_server.classify import classify_ai_system
-from tere4ai.mcp_server.removed_facts import REMOVED_FACT_REPLACEMENTS
+from tere4ai.mcp_server.removed_facts import REMOVED_FACT_REPLACEMENTS, domain_refusal
 from tere4ai.mcp_server.review_causes import ARTICLE_6_1_FACTS, REVIEW_CAUSES
 from tere4ai.mcp_server.tools import NON_LEGAL_ADVICE_NOTICE
 
@@ -515,6 +515,8 @@ FLAG_PATH = f"flags.{FLAG}"
 KEPT_QUOTE = "A chatbot on the website of a bank answers questions"
 KEPT_REPLY = {"features": {"flags": {FLAG: True}}, "quotes": {FLAG_PATH: KEPT_QUOTE}}
 SNAPSHOTS_DIR = ROOT / "data" / "snapshots"
+# A domain that is not a value of the schema (the domain_refusal branch of _drop_domain).
+OUTSIDE_DOMAIN = "banking"
 # A definition the default prompt quotes, removed from a copy of the dump.
 UNRESOLVED_DEFINITION = "eu-ai-act:definition:profiling"
 
@@ -551,6 +553,12 @@ ELICITATION_CASES: dict[str, dict[str, Any]] = {
     "none_of_these_areas_is_never_taken": {
         "replies": [{"features": {"domain": "none_of_these_areas"}, "quotes": {"domain": "It does not make or support"}}],
         "path": "domain", "reason": elicitor.DOMAIN_DROP_NONE_REASON,
+        "exits": [*_START, ("el_is_domain", "yes"), ("el_domain_value", "no")],
+    },
+    "a_domain_outside_the_schema_is_dropped": {
+        "replies": [{"features": {"domain": OUTSIDE_DOMAIN}, "quotes": {"domain": "on the website of a bank"}}],
+        "path": "domain",
+        "reason": elicitor.DOMAIN_DROP_OUTSIDE_REASON.format(refusal=domain_refusal(OUTSIDE_DOMAIN)),
         "exits": [*_START, ("el_is_domain", "yes"), ("el_domain_value", "no")],
     },
     "a_fact_outside_the_schema_is_not_kept": {
@@ -610,11 +618,12 @@ def _elicitation_page(graph: dict[str, Any]) -> dict[str, Any]:
 def _elicitation_exits() -> list[tuple[str, str, str]]:
     graph = diagram.load()
     return [
-        (node["id"], key, ex["case"])
+        (node["id"], key, case)
         for node in _elicitation_page(graph)["nodes"]
         if node["kind"] == "decision"
         for key, ex in node["exits"].items()
         if ex is not None
+        for case in diagram.exit_cases(ex)
     ]
 
 
@@ -671,7 +680,7 @@ def test_every_elicitation_exit_names_a_case(graph):
 
 
 @needs_dump
-@pytest.mark.parametrize(("decision", "key", "case"), ELICITATION_EXITS, ids=[f"{d}-{k}" for d, k, _c in ELICITATION_EXITS])
+@pytest.mark.parametrize(("decision", "key", "case"), ELICITATION_EXITS, ids=[f"{d}-{k}-{c}" for d, k, c in ELICITATION_EXITS])
 def test_elicitation_exit(graph, dump, decision, key, case):
     spec = ELICITATION_CASES[case]
     assert (decision, key) in spec["exits"], f"case {case} does not take {decision} {key}"
@@ -738,6 +747,21 @@ def test_check_names_each_file_that_differs(graph):
         "docs/diagrams/classifier_decision.md",
         "docs/diagrams/classifier_decision/elicitation.dot",
     ]
+
+
+def test_main_check_on_a_changed_source_returns_1_and_writes_nothing(tmp_path, capsys):
+    source = _raw()
+    _raw_node(source, "el_kept")["label"] = "Kept"
+    changed = _write(tmp_path, source)
+    written = [diagram.MARKDOWN_PATH, *sorted(diagram.PAGES_DIR.iterdir())]
+    before = {path: (path.stat().st_mtime_ns, path.read_bytes()) for path in written}
+    assert diagram.main(["--check", "--source", str(changed)]) == 1
+    out = capsys.readouterr().out
+    assert "differs from the generator: docs/diagrams/classifier_decision.md" in out
+    assert "differs from the generator: docs/diagrams/classifier_decision/elicitation.dot" in out
+    assert sorted(diagram.PAGES_DIR.iterdir()) == written[1:]
+    assert {path: (path.stat().st_mtime_ns, path.read_bytes()) for path in written} == before
+    assert diagram.main(["--check"]) == 0
 
 
 def test_drawn_texts_are_short_and_name_no_file(graph):
