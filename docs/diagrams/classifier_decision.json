@@ -634,7 +634,7 @@
         {
           "kind": "step",
           "id": "el_model",
-          "text": "The model reads the elicitation prompt of record (elicit_features v12), with the provisions it quotes from the served build, and the description, and replies with the facts it proposes (features) and, for each fact, the words of the description it rests on (quotes).",
+          "text": "The model reads the elicitation prompt of record (elicit_features v12), with the provisions it quotes from the served build, and the description, and replies with the facts it proposes (features) and, for each fact, the words of the description it rests on (quotes). An error of the model client is not retried and stops the call.",
           "label": "The model reads the prompt of record (v12) and the description, and proposes each fact with a quote",
           "to": "el_reply"
         },
@@ -982,7 +982,8 @@
           "level": "refused",
           "text": "Refused (status rejected_as_unsupported): no rule ran, risk_category is null, unacceptable_risk null, article_6_3_exception_candidate false.",
           "label": "Refused: no rule ran",
-          "provisions": []
+          "provisions": [],
+          "no_provision": "the input is refused before any rule runs, and nothing is cited"
         }
       ]
     },
@@ -1152,39 +1153,74 @@
           "kind": "for_each",
           "id": "ar_uses",
           "table": "annex_iii_uses",
+          "template_by": "kind",
           "to": "ar_confirmed",
-          "nodes": [
-            {
-              "kind": "decision",
-              "id": "ar_{fact}",
-              "question": "Is flags.{fact} true ({unit}, a listed use in the area {label})?",
-              "label": "Is flags.{fact} true?",
-              "test": {
-                "fact": "{fact}"
-              },
-              "provisions": [
-                "{unit}"
-              ],
-              "exits": {
-                "yes": {
-                  "to": "{next}",
-                  "marks": [
-                    "annex_iii_confirmed"
-                  ]
+          "nodes": {
+            "use": [
+              {
+                "kind": "decision",
+                "id": "ar_{fact}",
+                "question": "Is flags.{fact} true ({unit}, a listed use in the area {label})?",
+                "label": "Is flags.{fact} true?",
+                "test": {
+                  "fact": "{fact}"
                 },
-                "no": {
-                  "to": "{next}",
-                  "marks": []
-                },
-                "unknown": {
-                  "to": "{next}",
-                  "marks": [
-                    "annex_iii_fact_unknown"
-                  ]
+                "provisions": [
+                  "{unit}"
+                ],
+                "exits": {
+                  "yes": {
+                    "to": "{next}",
+                    "marks": [
+                      "annex_iii_confirmed"
+                    ]
+                  },
+                  "no": {
+                    "to": "{next}",
+                    "marks": []
+                  },
+                  "unknown": {
+                    "to": "{next}",
+                    "marks": [
+                      "annex_iii_fact_unknown"
+                    ]
+                  }
                 }
               }
-            }
-          ]
+            ],
+            "also_matching": [
+              {
+                "kind": "decision",
+                "id": "ar_{fact}",
+                "question": "Is flags.{fact} true ({unit}), which confirms Annex III point 1 though it is not one of the listed uses?",
+                "label": "Is flags.{fact} true? It confirms point 1 and is not a listed use",
+                "test": {
+                  "fact": "{fact}"
+                },
+                "provisions": [
+                  "{unit}"
+                ],
+                "exits": {
+                  "yes": {
+                    "to": "{next}",
+                    "marks": [
+                      "annex_iii_confirmed"
+                    ]
+                  },
+                  "no": {
+                    "to": "{next}",
+                    "marks": []
+                  },
+                  "unknown": {
+                    "to": "{next}",
+                    "marks": [
+                      "annex_iii_fact_unknown"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
         },
         {
           "kind": "decision",
@@ -1237,7 +1273,21 @@
                 },
                 "unknown": {
                   "to": "return",
-                  "marks": []
+                  "marks": [],
+                  "impossible": {
+                    "when": {
+                      "number": [
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                        7,
+                        8
+                      ]
+                    },
+                    "reason": "an absent or null domain leaves at the first area question, so the later area questions never see it unknown"
+                  }
                 }
               }
             },
@@ -1267,7 +1317,8 @@
                       "to": "return",
                       "marks": [
                         "annex_iii_confirmed"
-                      ]
+                      ],
+                      "impossible": "the area chain is walked only when ar_confirmed answered no, so no listed use is true there"
                     },
                     "no": {
                       "to": "{next}",
@@ -1499,7 +1550,7 @@
             {
               "kind": "decision",
               "id": "a5_h_biometric",
-              "question": "Point (h): does the system do {fragment}, as far as flags.{biometric_fact} says?",
+              "question": "Point (h): does the system do real-time remote biometric identification in publicly accessible spaces (flags.{biometric_fact}), its purpose being asked next?",
               "label": "Is flags.{biometric_fact} true?",
               "test": {
                 "fact": "{biometric_fact}"
@@ -1811,7 +1862,7 @@
               "marks": []
             },
             "no": {
-              "to": "r61_b_area",
+              "to": "r61_b_article_2_2",
               "marks": []
             },
             "unknown": null
@@ -1823,6 +1874,13 @@
           "text": "Article 2(2) limits only what the Article 6(1) classification brings, so the Annex III rule decides; the system is high-risk on both routes.",
           "label": "Article 2(2): the Annex III rule decides; high-risk on both routes",
           "to": "return"
+        },
+        {
+          "kind": "step",
+          "id": "r61_b_article_2_2",
+          "text": "Article 2(2), Section B with no listed use of Annex III true: Article 2(2) applies only Article 6(1), Article 60a and Articles 102 to 112 (and Articles 57 to 59 on a condition the answer does not decide), so transparency_duties is empty and the answer says the Chapter III requirements do not apply.",
+          "label": "Article 2(2): no Article 50 duty listed, the Chapter III requirements do not apply",
+          "to": "r61_b_area"
         },
         {
           "kind": "decision",
@@ -2368,7 +2426,13 @@
                   "to": "{next}",
                   "marks": [
                     "article_50_triggered"
-                  ]
+                  ],
+                  "impossible": {
+                    "when": {
+                      "fact": "emotion_recognition"
+                    },
+                    "reason": "emotion_recognition true confirms Annex III point 1(c), so the walk leaves by the Annex III exit before Article 50"
+                  }
                 },
                 "no": {
                   "to": "{next}",
@@ -2552,15 +2616,17 @@
           "level": "undetermined",
           "text": "Undetermined: no rule fired but facts the rules need are unknown (requires_human_review).",
           "label": "Undetermined: facts the rules need are unknown",
-          "provisions": []
+          "provisions": [],
+          "no_provision": "no rule fired, and nothing is cited"
         },
         {
           "kind": "outcome",
           "id": "le_minimal_risk",
           "level": "minimal_risk",
-          "text": "Minimal risk (status not_applicable). A fact conflict or an area conflict would mark it for human review.",
+          "text": "Minimal risk (status not_applicable). The rule of review_causes would mark it for human review on a fact conflict or an area conflict, but no input reaches minimal_risk with either: a narrower fact or a listed use that is true leads to Annex III or Article 5 first.",
           "label": "Minimal risk",
-          "provisions": []
+          "provisions": [],
+          "no_provision": "no rule of a higher level fired, and nothing is cited"
         }
       ]
     },

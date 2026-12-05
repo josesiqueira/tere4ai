@@ -15,6 +15,8 @@ Each page is also drawn as SVG in `docs/diagrams/classifier_decision/` (made wit
   and the provisions. A double rectangle calls another page, which runs and returns.
 - An oval marks where a page returns to its caller. A flag-shaped node joins two parts of a page that
   was split for size.
+- A dashed arrow marked "(cannot be taken)" is an exit that no input can take. The code has the
+  branch, so it is drawn, and the reason is listed under the page.
 - "marks" on an arrow or in a step names a mark set there, which a later diamond or the answer reads.
   The marks named in `review_marks` are the causes of review. When one is set, the status is
   requires_human_review.
@@ -163,7 +165,7 @@ Full texts. The drawing shows the short label, and the provisions are Layer 1 no
 | `el_description` | A description of the system, at least 30 characters, written by the coding agent from the project it works in, is sent to elicit_features; TERE4AI never reads the repository (server.py, elicit_features). |  |  |  |
 | `el_prompt` | Does every provision the prompt quotes resolve in the served build? | elicitor.py, render_prompt |  |  |
 | `el_stopped` | Stopped before any model call: features is null and a note names the provision that does not resolve. |  |  |  |
-| `el_model` | The model reads the elicitation prompt of record (elicit_features v12), with the provisions it quotes from the served build, and the description, and replies with the facts it proposes (features) and, for each fact, the words of the description it rests on (quotes). |  |  |  |
+| `el_model` | The model reads the elicitation prompt of record (elicit_features v12), with the provisions it quotes from the served build, and the description, and replies with the facts it proposes (features) and, for each fact, the words of the description it rests on (quotes). An error of the model client is not retried and stops the call. |  |  |  |
 | `el_reply` | Is the reply a JSON object holding a features object and a quotes object? | elicitor.py, _parse_quoted |  |  |
 | `el_retry` | Is this the first attempt, so that the model is asked once more? | elicitor.py, elicit |  |  |
 | `el_failed` | Elicitation failed: features is null, the notes say why, and the caller keeps the path of abstention. |  |  |  |
@@ -193,7 +195,7 @@ flowchart TD
     rf_schema{"Does the input conform<br/>to the features schema?"}
     rf_removed_facts["The refusal names each<br/>fact that left the<br/>schema and the facts<br/>that replace it"]
     rf_domain["A domain outside the<br/>schema's list gets the<br/>schema's refusal"]
-    rf_refused("refused<br/>(rejected_as_unsupported)<br/>Refused: no rule ran")
+    rf_refused("refused<br/>(rejected_as_unsupported)<br/>Refused: no rule ran<br/>no provision: the input<br/>is refused before any<br/>rule runs, and nothing<br/>is cited")
     back_rf_schema(["back to the caller"])
     rf_schema -->|"yes"| back_rf_schema
     rf_schema -->|"no"| rf_removed_facts
@@ -480,7 +482,7 @@ flowchart TD
     ar_biometric_identification{"Is<br/>flags.biometric_identification<br/>true?<br/>Annex III point 1(a)"}
     ar_biometric_categorisation_sensitive_or_protected_attributes{"Is<br/>flags.biometric_categorisation_sensitive_or_protected_attributes<br/>true?<br/>Annex III point 1(b)"}
     ar_emotion_recognition{"Is<br/>flags.emotion_recognition<br/>true?<br/>Annex III point 1(c)"}
-    ar_real_time_remote_biometric_public{"Is<br/>flags.real_time_remote_biometric_public<br/>true?<br/>Annex III point 1(a)"}
+    ar_real_time_remote_biometric_public{"Is<br/>flags.real_time_remote_biometric_public<br/>true? It confirms point<br/>1 and is not a listed<br/>use<br/>Annex III point 1(a)"}
     ar_critical_infrastructure_safety{"Is<br/>flags.critical_infrastructure_safety<br/>true?<br/>Annex III point 2"}
     ar_annex_iii_3a_admission{"Is<br/>flags.annex_iii_3a_admission<br/>true?<br/>Annex III point 3(a)"}
     ar_annex_iii_3b_learning_outcomes{"Is<br/>flags.annex_iii_3b_learning_outcomes<br/>true?<br/>Annex III point 3(b)"}
@@ -626,36 +628,36 @@ flowchart TD
     ar_area_1 -->|"yes"| ar_area_use_biometric_identification
     ar_area_1 -->|"no"| ar_area_2
     ar_area_1 -->|"unknown"| back_ar_area_1
-    ar_area_use_biometric_identification -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_biometric_identification
+    ar_area_use_biometric_identification -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_biometric_identification
     ar_area_use_biometric_identification -->|"no"| ar_area_use_biometric_categorisation_sensitive_or_protected_attributes
     ar_area_use_biometric_identification -->|"unknown, marks<br/>area_point"| back_ar_area_use_biometric_identification
-    ar_area_use_biometric_categorisation_sensitive_or_protected_attributes -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_biometric_categorisation_sensitive_or_protected_attributes
+    ar_area_use_biometric_categorisation_sensitive_or_protected_attributes -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_biometric_categorisation_sensitive_or_protected_attributes
     ar_area_use_biometric_categorisation_sensitive_or_protected_attributes -->|"no"| ar_area_use_emotion_recognition
     ar_area_use_biometric_categorisation_sensitive_or_protected_attributes -->|"unknown, marks<br/>area_point"| back_ar_area_use_biometric_categorisation_sensitive_or_protected_attributes
-    ar_area_use_emotion_recognition -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_emotion_recognition
+    ar_area_use_emotion_recognition -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_emotion_recognition
     ar_area_use_emotion_recognition -->|"no"| ar_area_ruled_out_1
     ar_area_use_emotion_recognition -->|"unknown, marks<br/>area_point"| back_ar_area_use_emotion_recognition
     ar_area_ruled_out_1 --> back_ar_area_ruled_out_1
     ar_area_2 -->|"yes"| ar_area_use_critical_infrastructure_safety
     ar_area_2 -->|"no"| ar_area_3
-    ar_area_2 -->|"unknown"| back_ar_area_2
-    ar_area_use_critical_infrastructure_safety -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_critical_infrastructure_safety
+    ar_area_2 -.->|"unknown (cannot be<br/>taken)"| back_ar_area_2
+    ar_area_use_critical_infrastructure_safety -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_critical_infrastructure_safety
     ar_area_use_critical_infrastructure_safety -->|"no"| ar_area_ruled_out_2
     ar_area_use_critical_infrastructure_safety -->|"unknown, marks<br/>area_point"| back_ar_area_use_critical_infrastructure_safety
     ar_area_ruled_out_2 --> back_ar_area_ruled_out_2
     ar_area_3 -->|"yes"| ar_area_use_annex_iii_3a_admission
     ar_area_3 -->|"no"| to_3_ar_area_4
-    ar_area_3 -->|"unknown"| back_ar_area_3
-    ar_area_use_annex_iii_3a_admission -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_annex_iii_3a_admission
+    ar_area_3 -.->|"unknown (cannot be<br/>taken)"| back_ar_area_3
+    ar_area_use_annex_iii_3a_admission -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_annex_iii_3a_admission
     ar_area_use_annex_iii_3a_admission -->|"no"| ar_area_use_annex_iii_3b_learning_outcomes
     ar_area_use_annex_iii_3a_admission -->|"unknown, marks<br/>area_point"| back_ar_area_use_annex_iii_3a_admission
-    ar_area_use_annex_iii_3b_learning_outcomes -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_annex_iii_3b_learning_outcomes
+    ar_area_use_annex_iii_3b_learning_outcomes -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_annex_iii_3b_learning_outcomes
     ar_area_use_annex_iii_3b_learning_outcomes -->|"no"| ar_area_use_annex_iii_3c_education_level
     ar_area_use_annex_iii_3b_learning_outcomes -->|"unknown, marks<br/>area_point"| back_ar_area_use_annex_iii_3b_learning_outcomes
-    ar_area_use_annex_iii_3c_education_level -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_annex_iii_3c_education_level
+    ar_area_use_annex_iii_3c_education_level -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_annex_iii_3c_education_level
     ar_area_use_annex_iii_3c_education_level -->|"no"| ar_area_use_annex_iii_3d_test_monitoring
     ar_area_use_annex_iii_3c_education_level -->|"unknown, marks<br/>area_point"| back_ar_area_use_annex_iii_3c_education_level
-    ar_area_use_annex_iii_3d_test_monitoring -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_annex_iii_3d_test_monitoring
+    ar_area_use_annex_iii_3d_test_monitoring -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_annex_iii_3d_test_monitoring
     ar_area_use_annex_iii_3d_test_monitoring -->|"no"| ar_area_ruled_out_3
     ar_area_use_annex_iii_3d_test_monitoring -->|"unknown, marks<br/>area_point"| back_ar_area_use_annex_iii_3d_test_monitoring
     ar_area_ruled_out_3 --> back_ar_area_ruled_out_3
@@ -704,46 +706,46 @@ flowchart TD
     from_2_ar_area_4 --> ar_area_4
     ar_area_4 -->|"yes"| ar_area_use_annex_iii_4a_recruitment
     ar_area_4 -->|"no"| ar_area_5
-    ar_area_4 -->|"unknown"| back_ar_area_4
-    ar_area_use_annex_iii_4a_recruitment -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_annex_iii_4a_recruitment
+    ar_area_4 -.->|"unknown (cannot be<br/>taken)"| back_ar_area_4
+    ar_area_use_annex_iii_4a_recruitment -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_annex_iii_4a_recruitment
     ar_area_use_annex_iii_4a_recruitment -->|"no"| ar_area_use_annex_iii_4b_work_relationships
     ar_area_use_annex_iii_4a_recruitment -->|"unknown, marks<br/>area_point"| back_ar_area_use_annex_iii_4a_recruitment
-    ar_area_use_annex_iii_4b_work_relationships -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_annex_iii_4b_work_relationships
+    ar_area_use_annex_iii_4b_work_relationships -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_annex_iii_4b_work_relationships
     ar_area_use_annex_iii_4b_work_relationships -->|"no"| ar_area_ruled_out_4
     ar_area_use_annex_iii_4b_work_relationships -->|"unknown, marks<br/>area_point"| back_ar_area_use_annex_iii_4b_work_relationships
     ar_area_ruled_out_4 --> back_ar_area_ruled_out_4
     ar_area_5 -->|"yes"| ar_area_use_annex_iii_5a_public_benefits
     ar_area_5 -->|"no"| ar_area_6
-    ar_area_5 -->|"unknown"| back_ar_area_5
-    ar_area_use_annex_iii_5a_public_benefits -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_annex_iii_5a_public_benefits
+    ar_area_5 -.->|"unknown (cannot be<br/>taken)"| back_ar_area_5
+    ar_area_use_annex_iii_5a_public_benefits -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_annex_iii_5a_public_benefits
     ar_area_use_annex_iii_5a_public_benefits -->|"no"| ar_area_use_creditworthiness_evaluation
     ar_area_use_annex_iii_5a_public_benefits -->|"unknown, marks<br/>area_point"| back_ar_area_use_annex_iii_5a_public_benefits
-    ar_area_use_creditworthiness_evaluation -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_creditworthiness_evaluation
+    ar_area_use_creditworthiness_evaluation -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_creditworthiness_evaluation
     ar_area_use_creditworthiness_evaluation -->|"no"| ar_area_use_life_health_insurance_risk_pricing
     ar_area_use_creditworthiness_evaluation -->|"unknown, marks<br/>area_point"| back_ar_area_use_creditworthiness_evaluation
-    ar_area_use_life_health_insurance_risk_pricing -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_life_health_insurance_risk_pricing
+    ar_area_use_life_health_insurance_risk_pricing -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_life_health_insurance_risk_pricing
     ar_area_use_life_health_insurance_risk_pricing -->|"no"| ar_area_use_annex_iii_5d_emergency_calls
     ar_area_use_life_health_insurance_risk_pricing -->|"unknown, marks<br/>area_point"| back_ar_area_use_life_health_insurance_risk_pricing
-    ar_area_use_annex_iii_5d_emergency_calls -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_annex_iii_5d_emergency_calls
+    ar_area_use_annex_iii_5d_emergency_calls -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_annex_iii_5d_emergency_calls
     ar_area_use_annex_iii_5d_emergency_calls -->|"no"| ar_area_ruled_out_5
     ar_area_use_annex_iii_5d_emergency_calls -->|"unknown, marks<br/>area_point"| back_ar_area_use_annex_iii_5d_emergency_calls
     ar_area_ruled_out_5 --> back_ar_area_ruled_out_5
     ar_area_6 -->|"yes"| ar_area_use_annex_iii_6a_victim_risk
     ar_area_6 -->|"no"| to_4_ar_area_7
-    ar_area_6 -->|"unknown"| back_ar_area_6
-    ar_area_use_annex_iii_6a_victim_risk -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_annex_iii_6a_victim_risk
+    ar_area_6 -.->|"unknown (cannot be<br/>taken)"| back_ar_area_6
+    ar_area_use_annex_iii_6a_victim_risk -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_annex_iii_6a_victim_risk
     ar_area_use_annex_iii_6a_victim_risk -->|"no"| ar_area_use_annex_iii_6b_polygraphs
     ar_area_use_annex_iii_6a_victim_risk -->|"unknown, marks<br/>area_point"| back_ar_area_use_annex_iii_6a_victim_risk
-    ar_area_use_annex_iii_6b_polygraphs -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_annex_iii_6b_polygraphs
+    ar_area_use_annex_iii_6b_polygraphs -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_annex_iii_6b_polygraphs
     ar_area_use_annex_iii_6b_polygraphs -->|"no"| ar_area_use_annex_iii_6c_evidence_reliability
     ar_area_use_annex_iii_6b_polygraphs -->|"unknown, marks<br/>area_point"| back_ar_area_use_annex_iii_6b_polygraphs
-    ar_area_use_annex_iii_6c_evidence_reliability -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_annex_iii_6c_evidence_reliability
+    ar_area_use_annex_iii_6c_evidence_reliability -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_annex_iii_6c_evidence_reliability
     ar_area_use_annex_iii_6c_evidence_reliability -->|"no"| ar_area_use_annex_iii_6d_offending_risk
     ar_area_use_annex_iii_6c_evidence_reliability -->|"unknown, marks<br/>area_point"| back_ar_area_use_annex_iii_6c_evidence_reliability
-    ar_area_use_annex_iii_6d_offending_risk -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_annex_iii_6d_offending_risk
+    ar_area_use_annex_iii_6d_offending_risk -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_annex_iii_6d_offending_risk
     ar_area_use_annex_iii_6d_offending_risk -->|"no"| ar_area_use_annex_iii_6e_profiling
     ar_area_use_annex_iii_6d_offending_risk -->|"unknown, marks<br/>area_point"| back_ar_area_use_annex_iii_6d_offending_risk
-    ar_area_use_annex_iii_6e_profiling -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_annex_iii_6e_profiling
+    ar_area_use_annex_iii_6e_profiling -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_annex_iii_6e_profiling
     ar_area_use_annex_iii_6e_profiling -->|"no"| ar_area_ruled_out_6
     ar_area_use_annex_iii_6e_profiling -->|"unknown, marks<br/>area_point"| back_ar_area_use_annex_iii_6e_profiling
     ar_area_ruled_out_6 --> back_ar_area_ruled_out_6
@@ -777,27 +779,27 @@ flowchart TD
     from_3_ar_area_7 --> ar_area_7
     ar_area_7 -->|"yes"| ar_area_use_annex_iii_7a_polygraphs
     ar_area_7 -->|"no"| ar_area_8
-    ar_area_7 -->|"unknown"| back_ar_area_7
-    ar_area_use_annex_iii_7a_polygraphs -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_annex_iii_7a_polygraphs
+    ar_area_7 -.->|"unknown (cannot be<br/>taken)"| back_ar_area_7
+    ar_area_use_annex_iii_7a_polygraphs -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_annex_iii_7a_polygraphs
     ar_area_use_annex_iii_7a_polygraphs -->|"no"| ar_area_use_annex_iii_7b_entry_risk
     ar_area_use_annex_iii_7a_polygraphs -->|"unknown, marks<br/>area_point"| back_ar_area_use_annex_iii_7a_polygraphs
-    ar_area_use_annex_iii_7b_entry_risk -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_annex_iii_7b_entry_risk
+    ar_area_use_annex_iii_7b_entry_risk -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_annex_iii_7b_entry_risk
     ar_area_use_annex_iii_7b_entry_risk -->|"no"| ar_area_use_annex_iii_7c_applications
     ar_area_use_annex_iii_7b_entry_risk -->|"unknown, marks<br/>area_point"| back_ar_area_use_annex_iii_7b_entry_risk
-    ar_area_use_annex_iii_7c_applications -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_annex_iii_7c_applications
+    ar_area_use_annex_iii_7c_applications -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_annex_iii_7c_applications
     ar_area_use_annex_iii_7c_applications -->|"no"| ar_area_use_annex_iii_7d_identification
     ar_area_use_annex_iii_7c_applications -->|"unknown, marks<br/>area_point"| back_ar_area_use_annex_iii_7c_applications
-    ar_area_use_annex_iii_7d_identification -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_annex_iii_7d_identification
+    ar_area_use_annex_iii_7d_identification -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_annex_iii_7d_identification
     ar_area_use_annex_iii_7d_identification -->|"no"| ar_area_ruled_out_7
     ar_area_use_annex_iii_7d_identification -->|"unknown, marks<br/>area_point"| back_ar_area_use_annex_iii_7d_identification
     ar_area_ruled_out_7 --> back_ar_area_ruled_out_7
     ar_area_8 -->|"yes"| ar_area_use_annex_iii_8a_judicial
     ar_area_8 -->|"no"| back_ar_area_8
-    ar_area_8 -->|"unknown"| back_ar_area_8
-    ar_area_use_annex_iii_8a_judicial -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_annex_iii_8a_judicial
+    ar_area_8 -.->|"unknown (cannot be<br/>taken)"| back_ar_area_8
+    ar_area_use_annex_iii_8a_judicial -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_annex_iii_8a_judicial
     ar_area_use_annex_iii_8a_judicial -->|"no"| ar_area_use_annex_iii_8b_elections
     ar_area_use_annex_iii_8a_judicial -->|"unknown, marks<br/>area_point"| back_ar_area_use_annex_iii_8a_judicial
-    ar_area_use_annex_iii_8b_elections -->|"yes, marks<br/>annex_iii_confirmed"| back_ar_area_use_annex_iii_8b_elections
+    ar_area_use_annex_iii_8b_elections -.->|"yes, marks<br/>annex_iii_confirmed<br/>(cannot be taken)"| back_ar_area_use_annex_iii_8b_elections
     ar_area_use_annex_iii_8b_elections -->|"no"| ar_area_ruled_out_8
     ar_area_use_annex_iii_8b_elections -->|"unknown, marks<br/>area_point"| back_ar_area_use_annex_iii_8b_elections
     ar_area_ruled_out_8 --> back_ar_area_ruled_out_8
@@ -810,7 +812,7 @@ Full texts. The drawing shows the short label, and the provisions are Layer 1 no
 | `ar_biometric_identification` | Is flags.biometric_identification true (eu-ai-act:annex-iii:point-1:a, a listed use in the area biometrics)? | flags.biometric_identification | eu-ai-act:annex-iii:point-1:a |  |
 | `ar_biometric_categorisation_sensitive_or_protected_attributes` | Is flags.biometric_categorisation_sensitive_or_protected_attributes true (eu-ai-act:annex-iii:point-1:b, a listed use in the area biometrics)? | flags.biometric_categorisation_sensitive_or_protected_attributes | eu-ai-act:annex-iii:point-1:b |  |
 | `ar_emotion_recognition` | Is flags.emotion_recognition true (eu-ai-act:annex-iii:point-1:c, a listed use in the area biometrics)? | flags.emotion_recognition | eu-ai-act:annex-iii:point-1:c |  |
-| `ar_real_time_remote_biometric_public` | Is flags.real_time_remote_biometric_public true (eu-ai-act:annex-iii:point-1:a, a listed use in the area biometrics)? | flags.real_time_remote_biometric_public | eu-ai-act:annex-iii:point-1:a |  |
+| `ar_real_time_remote_biometric_public` | Is flags.real_time_remote_biometric_public true (eu-ai-act:annex-iii:point-1:a), which confirms Annex III point 1 though it is not one of the listed uses? | flags.real_time_remote_biometric_public | eu-ai-act:annex-iii:point-1:a |  |
 | `ar_critical_infrastructure_safety` | Is flags.critical_infrastructure_safety true (eu-ai-act:annex-iii:point-2, a listed use in the area critical infrastructure)? | flags.critical_infrastructure_safety | eu-ai-act:annex-iii:point-2 |  |
 | `ar_annex_iii_3a_admission` | Is flags.annex_iii_3a_admission true (eu-ai-act:annex-iii:point-3:a, a listed use in the area education and vocational training)? | flags.annex_iii_3a_admission | eu-ai-act:annex-iii:point-3:a |  |
 | `ar_annex_iii_3b_learning_outcomes` | Is flags.annex_iii_3b_learning_outcomes true (eu-ai-act:annex-iii:point-3:b, a listed use in the area education and vocational training)? | flags.annex_iii_3b_learning_outcomes | eu-ai-act:annex-iii:point-3:b |  |
@@ -875,6 +877,41 @@ Full texts. The drawing shows the short label, and the provisions are Layer 1 no
 | `ar_area_use_annex_iii_8a_judicial` | Is the listed use flags.annex_iii_8a_judicial of the area true (eu-ai-act:annex-iii:point-8:a), an unknown one leaving the point resting on the area? | flags.annex_iii_8a_judicial | eu-ai-act:annex-iii:point-8:a |  |
 | `ar_area_use_annex_iii_8b_elections` | Is the listed use flags.annex_iii_8b_elections of the area true (eu-ai-act:annex-iii:point-8:b), an unknown one leaving the point resting on the area? | flags.annex_iii_8b_elections | eu-ai-act:annex-iii:point-8:b |  |
 | `ar_area_ruled_out_8` | Every listed use of Annex III point 8 is false, so the area does not count (ELICITATION_ERRORS.md, scenario 161). |  |  |  |
+
+Exits that cannot be taken, with the reason:
+
+- `ar_area_use_biometric_identification`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_use_biometric_categorisation_sensitive_or_protected_attributes`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_use_emotion_recognition`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_2`, unknown: an absent or null domain leaves at the first area question, so the later area questions never see it unknown
+- `ar_area_use_critical_infrastructure_safety`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_3`, unknown: an absent or null domain leaves at the first area question, so the later area questions never see it unknown
+- `ar_area_use_annex_iii_3a_admission`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_use_annex_iii_3b_learning_outcomes`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_use_annex_iii_3c_education_level`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_use_annex_iii_3d_test_monitoring`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_4`, unknown: an absent or null domain leaves at the first area question, so the later area questions never see it unknown
+- `ar_area_use_annex_iii_4a_recruitment`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_use_annex_iii_4b_work_relationships`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_5`, unknown: an absent or null domain leaves at the first area question, so the later area questions never see it unknown
+- `ar_area_use_annex_iii_5a_public_benefits`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_use_creditworthiness_evaluation`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_use_life_health_insurance_risk_pricing`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_use_annex_iii_5d_emergency_calls`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_6`, unknown: an absent or null domain leaves at the first area question, so the later area questions never see it unknown
+- `ar_area_use_annex_iii_6a_victim_risk`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_use_annex_iii_6b_polygraphs`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_use_annex_iii_6c_evidence_reliability`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_use_annex_iii_6d_offending_risk`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_use_annex_iii_6e_profiling`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_7`, unknown: an absent or null domain leaves at the first area question, so the later area questions never see it unknown
+- `ar_area_use_annex_iii_7a_polygraphs`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_use_annex_iii_7b_entry_risk`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_use_annex_iii_7c_applications`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_use_annex_iii_7d_identification`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_8`, unknown: an absent or null domain leaves at the first area question, so the later area questions never see it unknown
+- `ar_area_use_annex_iii_8a_judicial`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
+- `ar_area_use_annex_iii_8b_elections`, yes: the area chain is walked only when ar_confirmed answered no, so no listed use is true there
 
 Table `annex_iii_uses`, 26 rows, read in this order by the repeated nodes of this page:
 
@@ -1052,7 +1089,7 @@ Full texts. The drawing shows the short label, and the provisions are Layer 1 no
 | `a5_emotion_recognition_workplace_or_education_rules_out` | With flags.emotion_recognition_workplace_or_education unknown, is flags.emotion_recognition_medical_or_safety true, which rules the point out on its own? | flags.emotion_recognition_medical_or_safety is true | eu-ai-act:article-5:paragraph-1:point-f |  |
 | `a5_biometric_categorisation` | Does the system do what Article 5(1) names in eu-ai-act:article-5:paragraph-1:point-g: biometric categorisation deducing or inferring race, political opinions, trade union membership, religious or philosophical beliefs, sex life or sexual orientation (flags.biometric_categorisation), the point staying open when unknown, since its exception fact does not rule it out alone? | flags.biometric_categorisation | eu-ai-act:article-5:paragraph-1:point-g |  |
 | `a5_biometric_categorisation_exception` | Is flags.biometric_categorisation_lawful_or_law_enforcement true, so the point's exception is met and the practice is not prohibited under it? | flags.biometric_categorisation_lawful_or_law_enforcement is true | eu-ai-act:article-5:paragraph-1:point-g |  |
-| `a5_h_biometric` | Point (h): does the system do real-time remote biometric identification in publicly accessible spaces for the purposes of law enforcement, as far as flags.real_time_remote_biometric_public says? | flags.real_time_remote_biometric_public | eu-ai-act:article-5:paragraph-1:point-h |  |
+| `a5_h_biometric` | Point (h): does the system do real-time remote biometric identification in publicly accessible spaces (flags.real_time_remote_biometric_public), its purpose being asked next? | flags.real_time_remote_biometric_public | eu-ai-act:article-5:paragraph-1:point-h |  |
 | `a5_h_purpose` | Is the use for the purposes of law enforcement (flags.law_enforcement_purpose, Article 3(46))? | flags.law_enforcement_purpose | eu-ai-act:article-5:paragraph-1:point-h, eu-ai-act:article-3:paragraph-1:point-46 |  |
 | `a5_h_carve_out` | Is flags.rtrb_strictly_necessary_authorised true: strictly necessary for one of the objectives (i) to (iii) and authorised, so the use is not prohibited? | flags.rtrb_strictly_necessary_authorised is true | eu-ai-act:article-5:paragraph-1:point-h |  |
 | `a5_h_purpose_open` | With flags.real_time_remote_biometric_public unknown, is the use for the purposes of law enforcement (flags.law_enforcement_purpose), which answered false rules point (h) out? | flags.law_enforcement_purpose | eu-ai-act:article-5:paragraph-1:point-h, eu-ai-act:article-3:paragraph-1:point-46 |  |
@@ -1082,7 +1119,7 @@ Table `article_5_point_h`, 1 rows, read in this order by the repeated nodes of t
 
 ## 7. Article 6(1): the Annex I route, its section and what Article 2(2) changes
 
-Page `article_6_1`, 17 nodes. [SVG](classifier_decision/article_6_1.svg).
+Page `article_6_1`, 18 nodes. [SVG](classifier_decision/article_6_1.svg).
 
 ```mermaid
 flowchart TD
@@ -1092,6 +1129,7 @@ flowchart TD
     r61_section{"Is<br/>flags.annex_i_section_b_legislation<br/>true?<br/>Annex I, Article 2(2)"}
     r61_b_confirmed{"Section B: is a listed<br/>use of Annex III also<br/>true?<br/>Article 2(2)"}
     r61_b_annex_iii_decides["Article 2(2): the Annex<br/>III rule decides;<br/>high-risk on both routes"]
+    r61_b_article_2_2["Article 2(2): no Article<br/>50 duty listed, the<br/>Chapter III requirements<br/>do not apply"]
     r61_b_area{"Section B: does domain<br/>name a point that rests<br/>on the area?"}
     r61_b_candidacy[["Article 6(3): the<br/>derogation candidacy and<br/>the profiling override"]]
     r61_b_listed_use_unknown{"Is an Annex III fact<br/>unknown?<br/>Article 2(2)"}
@@ -1120,8 +1158,9 @@ flowchart TD
     r61_section -->|"no"| r61_a_confirmed
     r61_section -->|"unknown"| r61_u_confirmed
     r61_b_confirmed -->|"yes"| r61_b_annex_iii_decides
-    r61_b_confirmed -->|"no"| r61_b_area
+    r61_b_confirmed -->|"no"| r61_b_article_2_2
     r61_b_annex_iii_decides --> back_r61_b_annex_iii_decides
+    r61_b_article_2_2 --> r61_b_area
     r61_b_area -->|"yes"| r61_b_candidacy
     r61_b_area -->|"no"| r61_b_listed_use_unknown
     r61_b_candidacy --> r61_b_listed_use_unknown
@@ -1150,6 +1189,7 @@ Full texts. The drawing shows the short label, and the provisions are Layer 1 no
 | `r61_section` | High risk under Article 6(1): is the product's legislation listed in Annex I Section B (flags.annex_i_section_b_legislation)? | flags.annex_i_section_b_legislation | eu-ai-act:annex-i, eu-ai-act:article-2:paragraph-2 |  |
 | `r61_b_confirmed` | Is a listed use of Annex III also true? | mark annex_iii_confirmed | eu-ai-act:article-2:paragraph-2 |  |
 | `r61_b_annex_iii_decides` | Article 2(2) limits only what the Article 6(1) classification brings, so the Annex III rule decides; the system is high-risk on both routes. |  |  |  |
+| `r61_b_article_2_2` | Article 2(2), Section B with no listed use of Annex III true: Article 2(2) applies only Article 6(1), Article 60a and Articles 102 to 112 (and Articles 57 to 59 on a condition the answer does not decide), so transparency_duties is empty and the answer says the Chapter III requirements do not apply. |  |  |  |
 | `r61_b_area` | Section B, no listed use true: does domain name an Annex III point with a listed use still unknown (a point that rests on the area)? | mark area_point |  |  |
 | `r61_b_listed_use_unknown` | Is an Annex III fact unknown, which could put this Section B product on the Annex III route? | mark annex_iii_fact_unknown | eu-ai-act:article-2:paragraph-2 |  |
 | `r61_a_confirmed` | Section A: is a listed use of Annex III also true? | mark annex_iii_confirmed |  |  |
@@ -1309,7 +1349,7 @@ flowchart TD
     t50_generates_synthetic_content -->|"yes, marks<br/>article_50_triggered"| t50_emotion_recognition
     t50_generates_synthetic_content -->|"no"| t50_emotion_recognition
     t50_generates_synthetic_content -->|"unknown"| t50_emotion_recognition
-    t50_emotion_recognition -->|"yes, marks<br/>article_50_triggered"| t50_biometric_categorisation_system
+    t50_emotion_recognition -.->|"yes, marks<br/>article_50_triggered<br/>(cannot be taken)"| t50_biometric_categorisation_system
     t50_emotion_recognition -->|"no"| t50_biometric_categorisation_system
     t50_emotion_recognition -->|"unknown"| t50_biometric_categorisation_system
     t50_biometric_categorisation_system -->|"yes, marks<br/>article_50_triggered"| t50_generates_deep_fake
@@ -1333,6 +1373,10 @@ Full texts. The drawing shows the short label, and the provisions are Layer 1 no
 | `t50_biometric_categorisation_system` | Is flags.biometric_categorisation_system true (eu-ai-act:article-50:paragraph-3: exposed persons must be informed of biometric categorisation)? | flags.biometric_categorisation_system | eu-ai-act:article-50:paragraph-3 |  |
 | `t50_generates_deep_fake` | Is flags.generates_deep_fake true (eu-ai-act:article-50:paragraph-4: a deep fake must be disclosed as artificially generated or manipulated)? | flags.generates_deep_fake | eu-ai-act:article-50:paragraph-4 |  |
 | `t50_generates_public_interest_text` | Is flags.generates_public_interest_text true (eu-ai-act:article-50:paragraph-4:subparagraph-2: text published to inform the public on matters of public interest must be disclosed as artificially generated or manipulated)? | flags.generates_public_interest_text | eu-ai-act:article-50:paragraph-4:subparagraph-2 |  |
+
+Exits that cannot be taken, with the reason:
+
+- `t50_emotion_recognition`, yes: emotion_recognition true confirms Annex III point 1(c), so the walk leaves by the Annex III exit before Article 50
 
 Table `article_50_triggers`, 6 rows, read in this order by the repeated nodes of this page:
 
@@ -1359,8 +1403,8 @@ flowchart TD
     le_article_5_open{"No rule fired: is an<br/>Article 5 path<br/>unresolved?"}
     le_annex_i_unknown{"Is<br/>flags.annex_i_covered_product<br/>unknown, the assessment<br/>not known false?<br/>Article 6(1)"}
     le_annex_iii_unknown{"Is an Annex III fact<br/>unknown?"}
-    le_undetermined("undetermined<br/>Undetermined: facts the<br/>rules need are unknown")
-    le_minimal_risk("minimal_risk<br/>Minimal risk")
+    le_undetermined("undetermined<br/>Undetermined: facts the<br/>rules need are unknown<br/>no provision: no rule<br/>fired, and nothing is<br/>cited")
+    le_minimal_risk("minimal_risk<br/>Minimal risk<br/>no provision: no rule of<br/>a higher level fired,<br/>and nothing is cited")
     le_limited -->|"yes"| le_article_6_1_open
     le_limited -->|"no"| le_article_5_open
     le_article_6_1_open -->|"yes, marks<br/>article_6_1_open"| le_listed_use_unknown
@@ -1388,7 +1432,7 @@ Full texts. The drawing shows the short label, and the provisions are Layer 1 no
 | `le_annex_i_unknown` | Is flags.annex_i_covered_product unknown while the third-party conformity assessment is not known false? | mark article_6_1_annex_i_unknown | eu-ai-act:article-6:paragraph-1 |  |
 | `le_annex_iii_unknown` | Is an Annex III fact unknown, where with none every Article 5 path and the Article 6(1) route are ruled out and every Annex III fact is known false? | mark annex_iii_fact_unknown |  | minimal_risk |
 | `le_undetermined` | Undetermined: no rule fired but facts the rules need are unknown (requires_human_review). |  |  |  |
-| `le_minimal_risk` | Minimal risk (status not_applicable). A fact conflict or an area conflict would mark it for human review. |  |  |  |
+| `le_minimal_risk` | Minimal risk (status not_applicable). The rule of review_causes would mark it for human review on a fact conflict or an area conflict, but no input reaches minimal_risk with either: a narrower fact or a listed use that is true leads to Annex III or Article 5 first. |  |  |  |
 
 ## 13. The causes of review
 

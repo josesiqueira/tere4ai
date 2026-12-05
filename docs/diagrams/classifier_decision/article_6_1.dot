@@ -12,6 +12,7 @@ digraph "article_6_1" {
   "r61_b_confirmed" [id="r61_b_confirmed", shape=diamond, style=filled, fillcolor="#fff4d6", label="Section B: is a listed use\nof Annex III also true?\nArticle 2(2)"];
   "r61_b_annex_iii_decides" [id="r61_b_annex_iii_decides", shape=box, style=filled, fillcolor="#eef2f7", label="Article 2(2): the Annex III rule\ndecides; high-risk on both routes"];
   "back_r61_b_annex_iii_decides" [id="back_r61_b_annex_iii_decides", shape=oval, style=filled, fillcolor="#f2f2f2", fontsize=9, label="back to the caller"];
+  "r61_b_article_2_2" [id="r61_b_article_2_2", shape=box, style=filled, fillcolor="#eef2f7", label="Article 2(2): no Article 50 duty\nlisted, the Chapter III\nrequirements do not apply"];
   "r61_b_area" [id="r61_b_area", shape=diamond, style=filled, fillcolor="#fff4d6", label="Section B: does domain\nname a point that rests on\nthe area?"];
   "r61_b_candidacy" [id="r61_b_candidacy", shape=box, peripheries=2, style=filled, fillcolor="#e3ecfa", label="Article 6(3): the derogation\ncandidacy and the profiling\noverride"];
   "r61_b_listed_use_unknown" [id="r61_b_listed_use_unknown", shape=diamond, style=filled, fillcolor="#fff4d6", label="Is an Annex III fact\nunknown?\nArticle 2(2)"];
@@ -36,8 +37,9 @@ digraph "article_6_1" {
   "r61_section" -> "r61_a_confirmed" [label="no"];
   "r61_section" -> "r61_u_confirmed" [label="unknown"];
   "r61_b_confirmed" -> "r61_b_annex_iii_decides" [label="yes"];
-  "r61_b_confirmed" -> "r61_b_area" [label="no"];
+  "r61_b_confirmed" -> "r61_b_article_2_2" [label="no"];
   "r61_b_annex_iii_decides" -> "back_r61_b_annex_iii_decides";
+  "r61_b_article_2_2" -> "r61_b_area";
   "r61_b_area" -> "r61_b_candidacy" [label="yes"];
   "r61_b_area" -> "r61_b_listed_use_unknown" [label="no"];
   "r61_b_candidacy" -> "r61_b_listed_use_unknown";

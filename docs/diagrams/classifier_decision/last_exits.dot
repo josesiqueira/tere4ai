@@ -10,8 +10,8 @@ digraph "last_exits" {
   "le_article_5_open" [id="le_article_5_open", shape=diamond, style=filled, fillcolor="#fff4d6", label="No rule fired: is an\nArticle 5 path unresolved?"];
   "le_annex_i_unknown" [id="le_annex_i_unknown", shape=diamond, style=filled, fillcolor="#fff4d6", label="Is\nflags.annex_i_covered_product\nunknown, the assessment\nnot known false?\nArticle 6(1)"];
   "le_annex_iii_unknown" [id="le_annex_iii_unknown", shape=diamond, style=filled, fillcolor="#fff4d6", label="Is an Annex III fact\nunknown?"];
-  "le_undetermined" [id="le_undetermined", shape=box, style="rounded,filled", fillcolor="#e2f2e4", label="undetermined\nUndetermined: facts the rules need\nare unknown"];
-  "le_minimal_risk" [id="le_minimal_risk", shape=box, style="rounded,filled", fillcolor="#e2f2e4", label="minimal_risk\nMinimal risk"];
+  "le_undetermined" [id="le_undetermined", shape=box, style="rounded,filled", fillcolor="#e2f2e4", label="undetermined\nUndetermined: facts the rules need\nare unknown\nno provision: no rule fired, and\nnothing is cited"];
+  "le_minimal_risk" [id="le_minimal_risk", shape=box, style="rounded,filled", fillcolor="#e2f2e4", label="minimal_risk\nMinimal risk\nno provision: no rule of a higher\nlevel fired, and nothing is cited"];
   "le_limited" -> "le_article_6_1_open" [label="yes"];
   "le_limited" -> "le_article_5_open" [label="no"];
   "le_article_6_1_open" -> "le_listed_use_unknown" [label="yes, marks article_6_1_open"];

@@ -16,6 +16,7 @@ Layer 1 dump on disk, mock data inputs, no model, no network.
 
 from __future__ import annotations
 
+import collections
 import copy
 import importlib.util
 import json
@@ -33,7 +34,7 @@ from tere4ai.mcp_server import classify as code
 from tere4ai.mcp_server import elicit as elicit_rules
 from tere4ai.mcp_server.classify import classify_ai_system
 from tere4ai.mcp_server.removed_facts import REMOVED_FACT_REPLACEMENTS, domain_refusal
-from tere4ai.mcp_server.review_causes import ARTICLE_6_1_FACTS, REVIEW_CAUSES
+from tere4ai.mcp_server.review_causes import ARTICLE_6_1_FACTS, REVIEW_CAUSES, review_causes
 from tere4ai.mcp_server.tools import NON_LEGAL_ADVICE_NOTICE
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -130,6 +131,8 @@ def _raw_node(source: dict[str, Any], node_id: str) -> dict[str, Any]:
         (lambda s: _raw_node(s, "el_words").update(test={"fact": "social_scoring"}), "el_words"),
         (lambda s: _raw_node(s, "u61_safety").update(test={"code": "_locate"}), "u61_safety"),
         (lambda s: _raw_node(s, "le_minimal_risk").update(to="le_limited"), "le_minimal_risk"),
+        (lambda s: _raw_node(s, "le_minimal_risk").pop("no_provision"), "le_minimal_risk"),
+        (lambda s: _raw_node(s, "le_limited")["exits"]["yes"].update(impossible=""), "le_limited"),
     ],
 )
 def test_the_validator_names_the_node(tmp_path, change, named):
@@ -398,28 +401,22 @@ def _area_inputs() -> list[tuple[str, dict[str, Any]]]:
 
 
 def impossible_exits(graph: dict[str, Any]) -> dict[tuple[str, str], str]:
-    """The exits no input can take, each with the reason it is impossible by construction.
-
-    They are drawn because the validator asks for all three exits of a test
-    on a fact or on domain.
-    """
-    impossible: dict[tuple[str, str], str] = {}
-    for row in graph["tables"]["annex_iii_uses"]:
-        if row["kind"] == "use":
-            # The area chain is walked only when ar_confirmed answered no, so
-            # no listed use is true there.
-            impossible[(f"ar_area_use_{row['fact']}", "yes")] = "the area chain is walked only with no listed use true"
-    for row in graph["tables"]["annex_iii_points"][1:]:
-        # An absent or null domain leaves at the first area question, so the
-        # later ones never see it unknown.
-        impossible[(f"ar_area_{row['number']}", "unknown")] = "an unknown domain leaves at the first area question"
-    # emotion_recognition is also Annex III point 1(c): true, it confirms a
-    # point, and the walk leaves by the Annex III exit before Article 50.
-    impossible[("t50_emotion_recognition", "yes")] = "emotion_recognition true confirms Annex III point 1(c) first"
-    return impossible
+    """The exits no input can take, each with its reason, read from the
+    source (the field impossible of an exit, final review M3). They are drawn,
+    dashed, because the validator asks for all three exits of a test on a
+    fact or on domain."""
+    return {
+        (node["id"], key): ex["impossible"]
+        for node in _decisions(graph)
+        for key, ex in node["exits"].items()
+        if isinstance(ex, dict) and "impossible" in ex
+    }
 
 
 def _code_answer(features: dict[str, Any], dump: dict[str, Any]) -> dict[str, Any]:
+    """The four compared answers, and beside them the causes of review the
+    code finds (review_causes on the answer and its missing facts), the
+    nodes it cites and its transparency duties."""
     envelope = classify_ai_system(copy.deepcopy(features), dump)
     answer = envelope["answer"]
     return {
@@ -427,6 +424,9 @@ def _code_answer(features: dict[str, Any], dump: dict[str, Any]) -> dict[str, An
         "review": envelope["status"] == "requires_human_review",
         "unacceptable_risk": answer["unacceptable_risk"],
         "article_6_3_exception_candidate": answer["article_6_3_exception_candidate"],
+        "causes": review_causes(answer, envelope["missing_facts"]),
+        "cited": list(envelope.get("source_nodes") or []),
+        "transparency_duties": answer.get("transparency_duties"),
     }
 
 
@@ -447,12 +447,59 @@ def test_agrees_with_the_classifier(walked):
     failures = []
     for where, features, walk, answer in walked:
         drawn = {k: walk[k] for k in ANSWER_KEYS}
-        if drawn != answer:
+        if drawn != {k: answer[k] for k in ANSWER_KEYS}:
             failures.append(
                 f"{where}\n  input: {json.dumps(features, sort_keys=True)}\n  diagram: {drawn}\n"
                 f"  classifier: {answer}\n  path: {' > '.join(walk['path'])}"
             )
     assert not failures, f"{len(failures)} of {len(walked)} inputs disagree; the first five:\n" + "\n".join(failures[:5])
+
+
+@needs_dump
+def test_causes_of_review_agree(walked):
+    """The causes of review the walk marks equal review_causes, in its order
+    (REVIEW_CAUSES, which answers.review_marks equals), on every answer that
+    is neither undetermined nor refused (final review I1)."""
+    failures = []
+    compared = 0
+    for where, features, walk, answer in walked:
+        if answer["level"] in (None, "undetermined"):
+            continue
+        compared += 1
+        if walk["causes"] != answer["causes"]:
+            failures.append(
+                f"{where}\n  input: {json.dumps(features, sort_keys=True)}\n  diagram: {walk['causes']}\n"
+                f"  review_causes: {answer['causes']}\n  path: {' > '.join(walk['path'])}"
+            )
+    assert compared > 9000
+    assert not failures, f"{len(failures)} of {compared} answers disagree on the causes; the first five:\n" + "\n".join(failures[:5])
+
+
+def _cited(provision: str, cited: list[str]) -> bool:
+    """The provision is cited, or is an ancestor of a cited node (its id a prefix up to a colon)."""
+    return any(node == provision or node.startswith(provision + ":") for node in cited)
+
+
+@needs_dump
+def test_outcome_provisions_are_cited(graph, walked):
+    """Every provision of the outcome reached is cited by classify_ai_system,
+    or is an ancestor of a node it cites; an outcome with no provision is
+    reached only where the code cites nothing (final review M4)."""
+    failures = []
+    for where, _features, walk, answer in walked:
+        outcome = graph["nodes"][walk["path"][-1]]
+        missing = [p for p in outcome["provisions"] if not _cited(p, answer["cited"])]
+        if missing or ("no_provision" in outcome and answer["cited"]):
+            failures.append(f"{where}: {outcome['id']} provisions {missing} not cited; cited {answer['cited']}")
+    assert not failures, f"{len(failures)} inputs; the first five:\n" + "\n".join(failures[:5])
+
+
+@needs_dump
+def test_section_b_without_a_listed_use_lists_no_article_50_duty(walked):
+    """The step r61_b_article_2_2 says transparency_duties is empty (final review M6)."""
+    reaching = [answer for _w, _f, walk, answer in walked if "r61_b_article_2_2" in walk["path"]]
+    assert reaching
+    assert all(answer["transparency_duties"] == [] for answer in reaching)
 
 
 @needs_dump
@@ -468,7 +515,7 @@ def test_refused_input_agrees(graph, dump):
         walk = diagram.walk(graph, copy.deepcopy(features), dump)
         answer = _code_answer(features, dump)
         assert walk["path"][-1] == "rf_refused", walk["path"]
-        assert {k: walk[k] for k in ANSWER_KEYS} == answer == {
+        assert {k: walk[k] for k in ANSWER_KEYS} == {k: answer[k] for k in ANSWER_KEYS} == {
             "level": None, "review": False, "unacceptable_risk": None, "article_6_3_exception_candidate": False,
         }
 
@@ -797,8 +844,8 @@ def test_markdown_names_the_date_the_notice_and_every_page(graph):
 # The characters that must not appear unescaped inside a quoted Mermaid label.
 MERMAID_UNESCAPED = set('"<>`|#')
 _MERMAID_NODE = re.compile(r'^    ([a-z0-9_]+)(\{"|\[\["|\(\["|\("|\["|>")(.*?)("\}|"\]\]|"\]\)|"\)|"\])$')
-_MERMAID_EDGE = re.compile(r'^    ([a-z0-9_]+) -->(?:\|"(.*)"\|)? ([a-z0-9_]+)$')
-_EDGE_LABEL = re.compile(r"^(yes|no|unknown)(, marks [a-z0-9_]+(, [a-z0-9_]+)*)?$")
+_MERMAID_EDGE = re.compile(r'^    ([a-z0-9_]+) (-->|-\.->)(?:\|"(.*)"\|)? ([a-z0-9_]+)$')
+_EDGE_LABEL = re.compile(r"^(yes|no|unknown)(, marks [a-z0-9_]+(, [a-z0-9_]+)*)?( \(cannot be taken\))?$")
 
 
 def _mermaid_blocks_by_page(graph: dict[str, Any]) -> dict[str, list[str]]:
@@ -838,10 +885,12 @@ def test_mermaid_blocks_are_well_formed(graph):
                     if nid in nodes:
                         defined.append(nid)
                     continue
-                source, label, target = edge.groups()
+                source, arrow, label, target = edge.groups()
                 assert source in in_block and target in in_block, f"{page_id}: an edge before its nodes: {line}"
                 if source in nodes and nodes[source]["kind"] == "decision":
                     assert label is not None and _EDGE_LABEL.match(_bare(label)), f"{page_id}: {line}"
+                    dashed = arrow == "-.->"
+                    assert dashed == _bare(label).endswith(diagram.IMPOSSIBLE_TEXT), f"{page_id}: {line}"
                 else:
                     assert label is None, f"{page_id}: only a decision's exit is labelled: {line}"
             real = [nid for nid in in_block if nid in nodes]
@@ -859,3 +908,19 @@ def test_svg_is_well_formed_xml(graph):
         ids = {element.get("id") for element in root.iter()}
         missing = sorted(n["id"] for n in page["nodes"] if n["id"] not in ids)
         assert not missing, f"{path.name}: nodes not in the SVG: {missing}"
+        # Every edge of the .dot, and no other, is in the SVG (final review M5).
+        dot_text = (diagram.PAGES_DIR / f"{page['id']}.dot").read_text(encoding="utf-8")
+        # An invisible edge (it only orders the rows) is not drawn in the SVG.
+        dot_edges = collections.Counter(
+            edge.groups()
+            for line in dot_text.splitlines()
+            if "style=invis" not in line and (edge := re.match(r'^  "([a-z0-9_]+)" -> "([a-z0-9_]+)"', line))
+        )
+        svg_edges = collections.Counter(
+            tuple(title.text.split("->"))
+            for g in root.iter()
+            if g.get("class") == "edge"
+            for title in g
+            if title.tag.endswith("title")
+        )
+        assert svg_edges == dot_edges, f"{path.name}: the edges differ from its .dot; regenerate"

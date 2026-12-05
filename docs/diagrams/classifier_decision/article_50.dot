@@ -15,7 +15,7 @@ digraph "article_50" {
   "t50_generates_synthetic_content" -> "t50_emotion_recognition" [label="yes, marks\narticle_50_triggered", weight=8];
   "t50_generates_synthetic_content" -> "t50_emotion_recognition" [label="no", weight=8];
   "t50_generates_synthetic_content" -> "t50_emotion_recognition" [label="unknown", weight=8];
-  "t50_emotion_recognition" -> "t50_biometric_categorisation_system" [label="yes, marks\narticle_50_triggered", weight=8];
+  "t50_emotion_recognition" -> "t50_biometric_categorisation_system" [label="yes, marks\narticle_50_triggered (cannot\nbe taken)", style=dashed, weight=8];
   "t50_emotion_recognition" -> "t50_biometric_categorisation_system" [label="no", weight=8];
   "t50_emotion_recognition" -> "t50_biometric_categorisation_system" [label="unknown", weight=8];
   "t50_biometric_categorisation_system" -> "t50_generates_deep_fake" [label="yes, marks\narticle_50_triggered", weight=8];

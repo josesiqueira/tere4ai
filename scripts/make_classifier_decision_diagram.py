@@ -75,10 +75,10 @@ NODE_FIELDS: dict[str, tuple[set[str], set[str]]] = {
     "decision": ({"kind", "id", "question", "test", "provisions", "exits"}, {"rule", "label"}),
     "step": ({"kind", "id", "text", "to"}, {"marks", "set_fact", "label"}),
     "call": ({"kind", "id", "page", "to"}, set()),
-    "outcome": ({"kind", "id", "level", "text", "provisions"}, {"label", "to"}),
+    "outcome": ({"kind", "id", "level", "text", "provisions"}, {"label", "to", "no_provision"}),
 }
 PAGE_FIELDS = ({"id", "title", "start", "nodes"}, {"walked"})
-FOR_EACH_FIELDS = ({"kind", "id", "table", "nodes", "to"}, {"where"})
+FOR_EACH_FIELDS = ({"kind", "id", "table", "nodes", "to"}, {"where", "template_by"})
 ID_RE = re.compile(r"^[a-z0-9_]+$")
 PLACEHOLDER_RE = re.compile(r"\{([a-z_]+)\}")
 MAX_STEPS = 100_000
@@ -128,6 +128,28 @@ def _fill(value: Any, row: dict[str, Any]) -> Any:
         nested = value.get("kind") == "for_each"
         return {key: (item if nested and key == "nodes" else _fill(item, row)) for key, item in value.items()}
     return value
+
+
+def _impossible_for_row(node: dict[str, Any], row: dict[str, Any]) -> dict[str, Any]:
+    """node with each exit's conditional "impossible" settled for this row.
+
+    In a template, an exit's impossible may be {"when": {column: value or
+    list of values}, "reason": text}: the exit cannot be taken in the copies
+    of the rows that match (it keeps the reason), and can in the others (the
+    field is dropped). A plain text holds for every row."""
+    if node.get("kind") != "decision" or not isinstance(node.get("exits"), dict):
+        return node
+    exits = {}
+    for key, ex in node["exits"].items():
+        cond = ex.get("impossible") if isinstance(ex, dict) else None
+        if isinstance(cond, dict):
+            when = cond.get("when", {})
+            matches = all(row.get(k) in (v if isinstance(v, list) else [v]) for k, v in when.items())
+            ex = {k: v for k, v in ex.items() if k != "impossible"}
+            if matches:
+                ex["impossible"] = cond.get("reason")
+        exits[key] = ex
+    return {**node, "exits": exits}
 
 
 def _with_next(node: dict[str, Any], target: str) -> dict[str, Any]:
@@ -180,12 +202,13 @@ def _expand(
         for row in rows:
             template = node["nodes"]
             if isinstance(template, dict):
-                if row.get("template") not in template:
+                column = node.get("template_by", "template")
+                if row.get(column) not in template:
                     raise DiagramError(f"for_each {fid}: no template for row {row}")
-                template = template[row["template"]]
+                template = template[row[column]]
             if not isinstance(template, list) or not template:
                 raise DiagramError(f"for_each {fid}: the template is not a list of nodes")
-            copies.append([_fill(n, row) for n in template])
+            copies.append([_impossible_for_row(_fill(n, row), row) for n in template])
         entries = [copy[0].get("id") for copy in copies]
         for i, copy in enumerate(copies):
             target = entries[i + 1] if i + 1 < len(copies) else node["to"]
@@ -260,10 +283,12 @@ def _check_exit(nid: str, key: str, ex: Any, kind: str, walked: bool) -> None:
         if not cases or not all(isinstance(c, str) and ID_RE.match(c) for c in cases):
             raise DiagramError(f"decision {nid}: exit {key} names no case")
         return
-    if not isinstance(ex, dict) or set(ex) != {"to", "marks"}:
-        raise DiagramError(f"decision {nid}: exit {key} is not {{\"to\", \"marks\"}}")
+    if not isinstance(ex, dict) or not {"to", "marks"} <= set(ex) <= {"to", "marks", "impossible"}:
+        raise DiagramError(f"decision {nid}: exit {key} is not {{\"to\", \"marks\"}} (+ impossible)")
     if not isinstance(ex["marks"], list) or not all(isinstance(m, str) for m in ex["marks"]):
         raise DiagramError(f"decision {nid}: exit {key} marks are not a list of names")
+    if "impossible" in ex and not (isinstance(ex["impossible"], str) and ex["impossible"]):
+        raise DiagramError(f"decision {nid}: exit {key} impossible is the reason no input can take it")
 
 
 def _check_node(node: dict[str, Any], page_ids: set[str], walked: bool = True) -> None:
@@ -320,6 +345,10 @@ def _check_node(node: dict[str, Any], page_ids: set[str], walked: bool = True) -
             raise DiagramError(f"outcome {nid}: level {node['level']!r} is not one of {levels}")
         if "to" in node and walked:
             raise DiagramError(f"outcome {nid}: an outcome of a walked page ends the walk and has no target")
+        if walked and not node["provisions"] and not (isinstance(node.get("no_provision"), str) and node["no_provision"]):
+            raise DiagramError(f"outcome {nid}: an outcome with no provision says why (no_provision)")
+        if "no_provision" in node and node["provisions"]:
+            raise DiagramError(f"outcome {nid}: no_provision is only for an outcome with no provision")
         if not isinstance(node["provisions"], list) or not all(isinstance(p, str) for p in node["provisions"]):
             raise DiagramError(f"outcome {nid}: provisions are a list of Layer 1 node ids")
 
@@ -503,11 +532,12 @@ def walk(graph: dict[str, Any], features: dict[str, Any], dump: dict[str, Any] |
     """Follow the graph from the overview for one features object.
 
     Returns {"level", "review", "unacceptable_risk",
-    "article_6_3_exception_candidate", "path", "exits"}: level is the
-    outcome's level (None for a refused input); the other three are read
+    "article_6_3_exception_candidate", "causes", "path", "exits"}: level is
+    the outcome's level (None for a refused input); the other three are read
     from the outcome and the marks set on the way, by the rules of the
-    source's "answers"; path is the node ids in order and exits the
-    [decision id, exit taken] pairs in order. dump is not read: the
+    source's "answers"; causes is the review marks set on the way, in the
+    order of answers.review_marks (empty for a refused input); path is the
+    node ids in order and exits the [decision id, exit taken] pairs in order. dump is not read: the
     signature matches classify_ai_system's.
 
     A step with set_fact changes the facts the later diamonds read, one row
@@ -564,9 +594,10 @@ def walk(graph: dict[str, Any], features: dict[str, Any], dump: dict[str, Any] |
 
 def _result(answers: dict[str, Any], outcome: dict[str, Any], marks: set[str], path: list[str]) -> dict[str, Any]:
     level = outcome["level"]
+    causes = [m for m in answers["review_marks"] if m in marks]
     if level == "refused":
         return {"level": None, "review": False, "unacceptable_risk": None,
-                "article_6_3_exception_candidate": False, "path": path}
+                "article_6_3_exception_candidate": False, "causes": [], "path": path}
     review = level == "undetermined" or any(m in marks for m in answers["review_marks"])
     if level == "unacceptable_risk":
         unacceptable: bool | None = True
@@ -579,7 +610,7 @@ def _result(answers: dict[str, Any], outcome: dict[str, Any], marks: set[str], p
     else:
         candidate = False
     return {"level": level, "review": review, "unacceptable_risk": unacceptable,
-            "article_6_3_exception_candidate": candidate, "path": path}
+            "article_6_3_exception_candidate": candidate, "causes": causes, "path": path}
 
 
 # ---------------------------------------------------------------- rendering
@@ -671,6 +702,8 @@ def _node_lines(graph: dict[str, Any], node: dict[str, Any]) -> list[str]:
         lines.insert(0, LEVEL_NAMES.get(node["level"], node["level"]))
     if kind in ("decision", "outcome") and node["provisions"]:
         lines.append(", ".join(provision_label(p) for p in node["provisions"]))
+    if kind == "outcome" and "no_provision" in node:
+        lines.append(f"no provision: {node['no_provision']}")
     if kind == "step" and node.get("marks"):
         lines.append("marks " + ", ".join(node["marks"]))
     if kind == "call" and node["to"] is None:
@@ -685,9 +718,13 @@ def _wrap(lines: list[str], width: int) -> list[str]:
     return out
 
 
+IMPOSSIBLE_TEXT = "(cannot be taken)"
+
+
 def _edge_label(key: str, ex: dict[str, Any]) -> str:
     marks = ex.get("marks", [])
-    return f"{key}, marks {', '.join(marks)}" if marks else key
+    label = f"{key}, marks {', '.join(marks)}" if marks else key
+    return f"{label} {IMPOSSIBLE_TEXT}" if "impossible" in ex else label
 
 
 def _edges(node: dict[str, Any]) -> list[tuple[str | None, Any, dict[str, Any] | None]]:
@@ -798,7 +835,8 @@ def render_mermaid(graph: dict[str, Any], page: dict[str, Any]) -> list[str]:
                     edges.append(f"    {nid} --> {target_id}")
                 else:
                     label = _mermaid_text(_wrap([_edge_label(key, ex)], MERMAID_WRAP))
-                    edges.append(f'    {nid} -->|"{label}"| {target_id}')
+                    arrow = "-.->" if "impossible" in ex else "-->"
+                    edges.append(f'    {nid} {arrow}|"{label}"| {target_id}')
         out.append("\n".join([*lines, *extra, *edges]) + "\n")
     return out
 
@@ -857,6 +895,8 @@ def render_dot(graph: dict[str, Any], page_id: str) -> str:
             attrs = []
             if key is not None:
                 attrs.append(f'label="{_dot_text(_wrap([_edge_label(key, ex)], WRAP["edge"]))}"')
+                if "impossible" in ex:
+                    attrs.append("style=dashed")
             if nid in group and group.get(target) == group[nid]:
                 attrs.append("weight=8")
             edges.append(f'  "{nid}" -> "{target_id}"' + (f" [{', '.join(attrs)}]" if attrs else "") + ";")
@@ -921,6 +961,19 @@ def _nodes_table(graph: dict[str, Any], page: dict[str, Any]) -> list[str]:
     return [*lines, ""]
 
 
+def _impossible_list(page: dict[str, Any]) -> list[str]:
+    items = [
+        f"- `{node['id']}`, {key}: {_md_cell(ex['impossible'])}"
+        for node in page["nodes"]
+        if node["kind"] == "decision"
+        for key, ex in node["exits"].items()
+        if isinstance(ex, dict) and "impossible" in ex
+    ]
+    if not items:
+        return []
+    return ["Exits that cannot be taken, with the reason:", "", *items, ""]
+
+
 def _legend(graph: dict[str, Any]) -> list[str]:
     lines = [
         "## How to read it",
@@ -931,6 +984,8 @@ def _legend(graph: dict[str, Any]) -> list[str]:
         "  and the provisions. A double rectangle calls another page, which runs and returns.",
         "- An oval marks where a page returns to its caller. A flag-shaped node joins two parts of a page that",
         "  was split for size.",
+        "- A dashed arrow marked \"(cannot be taken)\" is an exit that no input can take. The code has the",
+        "  branch, so it is drawn, and the reason is listed under the page.",
         "- \"marks\" on an arrow or in a step names a mark set there, which a later diamond or the answer reads.",
         "  The marks named in `review_marks` are the causes of review. When one is set, the status is",
         "  requires_human_review.",
@@ -1004,6 +1059,7 @@ def render_markdown(graph: dict[str, Any]) -> str:
                 lines.extend([f"Part {j} of {len(blocks)}:", ""])
             lines.extend(["```mermaid", block.rstrip("\n"), "```", ""])
         lines.extend(_nodes_table(graph, page))
+        lines.extend(_impossible_list(page))
         for name, indexes in page["rows_used"].items():
             lines.extend(_rows_table(graph, name, indexes))
     return "\n".join(lines).rstrip("\n") + "\n"
