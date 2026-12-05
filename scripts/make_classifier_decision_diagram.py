@@ -859,7 +859,6 @@ def render_dot(graph: dict[str, Any], page_id: str) -> str:
     outcomes, double boxes for the calls, an oval where the page returns;
     every exit an edge labelled yes, no or unknown with its marks."""
     page = next(p for p in graph["pages"] if p["id"] == page_id)
-    nodes = graph["nodes"]
     out = [
         f'digraph "{page_id}" {{',
         f'  graph [rankdir=TB, nodesep=0.25, ranksep=0.3, fontname="Helvetica", fontsize=14, labelloc=t, '
